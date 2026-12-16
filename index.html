@@ -152,6 +152,12 @@
 
   <section id="screen-account" class="screen hidden" aria-labelledby="accountTitle"><header class="screen-intro"><h1 id="accountTitle" data-i18n="account">Account</h1></header><div id="accountContent"></div><article id="accountPhoto" class="card account-card hidden"></article><article id="accountDeletion" class="card account-card hidden"></article><p class="policy-links"><a href="./privacy.html" data-i18n="privacyPolicy">Privacy policy</a> · <a href="./support.html" data-i18n="support">Support</a></p></section>
   <section id="screen-players" class="screen hidden" data-admin="1" aria-labelledby="adminPlayersTitle">
+    <nav class="card admin-hub" data-admin="1" aria-labelledby="adminPlayersTitle">
+      <button type="button" class="btn btn-primary" data-hub="matches" data-i18n="matchEntry">Match entry</button>
+      <button type="button" class="btn" data-hub="settings" data-i18n="settings">Settings</button>
+      <button type="button" class="btn" data-hub="playersList" data-i18n="squadList">Squad</button>
+      <button type="button" class="btn" data-hub="export" data-i18n="backupJSON">Export JSON</button>
+    </nav>
     <article id="accountRequests" class="card hidden" data-admin="1"></article>
     <article id="adminDeletionRequests" class="card hidden" data-admin="1"></article>
     <article id="adminAccounts" class="card hidden" data-admin="1"></article>
@@ -162,9 +168,15 @@
   </section>
 
   <section id="screen-matches" class="screen hidden" data-admin="1" aria-labelledby="entryTitle">
+    <details id="squadEntry" class="card">
+      <summary data-i18n="quickTeam">Quick team entry</summary>
+      <div id="teamRoster"></div>
+      <button type="button" id="saveTeam" class="btn btn-primary full" data-i18n="saveTeam">Save team</button>
+      <p id="teamStatus" role="status"></p>
+    </details>
     <article id="adminVoting" class="card hidden" data-admin="1"></article>
     <header class="screen-intro admin-intro"><div><div class="eyebrow" data-i18n="adminWorkspace">Admin workspace</div><h1 id="entryTitle" data-i18n="matchEntry">Match entry</h1><p data-i18n="entryLead">Add one participation at a time. Existing match data stays untouched.</p></div><span class="admin-badge" data-i18n="adminOnly">Admin only</span></header>
-    <article class="card admin-action-card"><h2 data-i18n="addMatchEntry">Add match entry</h2><div class="gridForm entry-grid"><label class="field" for="logDate"><span data-i18n="date">Date</span><input id="logDate" class="input" type="date" /></label><label class="field" for="logPlayer"><span data-i18n="player">Player</span><select id="logPlayer" class="select"></select></label><label class="field" for="logGoals"><span data-i18n="goals">Goals</span><input id="logGoals" class="input" type="number" inputmode="numeric" min="0" max="99" value="0" /></label><label class="field" for="logResult"><span data-i18n="result">Result</span><select id="logResult" class="select"><option value="win" selected data-i18n="win">Win</option><option value="draw" data-i18n="draw">Draw</option><option value="loss" data-i18n="loss">Loss</option></select></label><label class="field" for="logSide"><span data-i18n="team">Team</span><select id="logSide" class="select"><option value="A" selected data-i18n="teamA">Team A</option><option value="B" data-i18n="teamB">Team B</option></select></label><label class="field" for="logGoalType"><span data-i18n="goalType">Goal type</span><select id="logGoalType" class="select"><option value="normal" selected data-i18n="normal">Normal</option><option value="own" data-i18n="ownGoal">Own Goal</option></select></label></div><div class="form-warning"><span aria-hidden="true">!</span> <span data-i18n="entryWarning">Normal and own-goal entries may coexist. Identical entry types are blocked.</span></div><button id="btnAddLog" type="button" class="btn btn-primary full" data-i18n="saveEntry">Save entry</button></article>
+    <article class="card admin-action-card"><h2 data-i18n="addMatchEntry">Add match entry</h2><div class="gridForm entry-grid"><label class="field" for="logDate"><span data-i18n="date">Date</span><input id="logDate" class="input" type="date" /></label><label class="field" for="logPlayer"><span data-i18n="player">Player</span><select id="logPlayer" class="select"></select></label><label class="field" for="logGoals"><span data-i18n="goals">Goals</span><input id="logGoals" class="input" type="number" inputmode="numeric" min="0" max="99" value="0" /></label><label class="field" for="logResult"><span data-i18n="result">Result</span><select id="logResult" class="select"><option value="win" selected data-i18n="win">Win</option><option value="draw" data-i18n="draw">Draw</option><option value="loss" data-i18n="loss">Loss</option></select></label><label class="field" for="logSide"><span data-i18n="team">Team</span><select id="logSide" class="select"><option value="A" selected data-i18n="teamA">Team A</option><option value="B" data-i18n="teamB">Team B</option></select></label><label class="field" for="logGoalType"><span data-i18n="goalType">Goal type</span><select id="logGoalType" class="select"><option value="normal" selected data-i18n="normal">Normal</option><option value="own" data-i18n="ownGoal">Own Goal</option></select></label></div><div class="form-warning"><span aria-hidden="true">!</span> <span data-i18n="entryWarning">Normal and own-goal entries may coexist. Identical entry types are blocked.</span></div><div id="logAssists" class="assist-grid"></div><button id="btnAddLog" type="button" class="btn btn-primary full" data-i18n="saveEntry">Save entry</button></article>
     <details class="card additional-goals-card" data-admin="1">
       <summary><strong data-i18n="additionalGoals">Additional goals</strong><span aria-hidden="true">＋</span></summary>
       <p class="note" data-i18n="additionalGoalsHint">Add goals to an existing appearance, including goals scored for the other team. The player's recorded result stays unchanged.</p>
@@ -175,10 +187,11 @@
         <label class="field" for="extraGoalType"><span data-i18n="goalType">Goal type</span><select id="extraGoalType" class="select" disabled><option value="normal" data-i18n="normal">Normal</option><option value="own" data-i18n="ownGoal">Own Goal</option></select></label>
         <label class="field" for="extraGoalCount"><span data-i18n="additionalGoalCount">Goals to add</span><input id="extraGoalCount" class="input" type="number" inputmode="numeric" min="1" max="99" value="1" disabled /></label>
       </div>
+      <div id="extraAssists" class="assist-grid"></div>
       <p id="extraGoalRecord" class="additional-goals-record" role="status"></p>
       <button id="btnAddGoals" type="button" class="btn btn-primary full" disabled data-i18n="saveAdditionalGoals">Add goals</button>
     </details>
-    <article class="card"><h2 data-i18n="recentEntries">Recent entries</h2><div id="logsList" class="list skeleton-list" aria-live="polite" data-i18n="loadingEntries">Loading recent entries…</div></article>
+    <article class="card"><h2 data-i18n="recentEntries">Recent entries</h2><label class="field"><span data-i18n="date">Date</span><input id="entryFilterDate" class="input" type="date"></label><div id="logsList" class="list skeleton-list" aria-live="polite" data-i18n="loadingEntries">Loading recent entries…</div></article>
   </section>
 
   <section id="screen-settings" class="screen hidden" data-admin="1" aria-labelledby="settingsTitle">
@@ -232,6 +245,7 @@
       <label class="field" for="editSide"><span data-i18n="team">Team</span><select id="editSide" class="select"><option value="A" data-i18n="teamA">Team A</option><option value="B" data-i18n="teamB">Team B</option></select></label>
       <label class="field" for="editGoalType"><span data-i18n="goalType">Goal type</span><select id="editGoalType" class="select"><option value="normal" data-i18n="normal">Normal</option><option value="own" data-i18n="ownGoal">Own Goal</option></select></label>
       <p id="editLockedNote" class="note" hidden data-i18n="fixedForAddedGoals">Fixed for added goals.</p>
+      <div id="editAssists" class="assist-grid"></div>
       <p id="entryEditError" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button type="button" class="btn btn-quiet" data-close-modal data-i18n="cancel">Cancel</button><button id="btnSaveEntryEdit" type="submit" class="btn btn-primary" data-i18n="saveChanges">Save changes</button></div>
     </form>

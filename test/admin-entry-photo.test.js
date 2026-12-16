@@ -14,7 +14,7 @@ function harness({admin = true, entry = {}, siblings = []} = {}) {
   const nodes = new Map(Object.entries(values).map(([key,value]) => [key,{value}]));
   const writes = [], notices = [];
   const ctx = {
-    isAdmin:admin, linkedPlayerId:null, editingEntryId:'entry', deletingEntryId:'',
+    attachSlots(){}, isAdmin:admin, linkedPlayerId:null, editingEntryId:'entry', deletingEntryId:'',
     rawLogs:[record,...siblings], rawPlayers:[{id:'a', name:'Ali'},{id:'b', name:'Bader'}],
     players:[{id:'a',name:'Ali'},{id:'b',name:'Bader'}], db:{},
     $:id=>nodes.get(id), t:key=>key, notify:(...args)=>notices.push(args),

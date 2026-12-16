@@ -65,8 +65,8 @@ function harness({language='ar',native=false}={}) {
   };
 }
 
-test('admin audit is hidden from guests, members and native app, with no detail reads',async()=>{
-  for(const options of [{admin:false},{native:true,admin:true}]) {
+test('admin audit is hidden from guests and members on web and native, with no detail reads',async()=>{
+  for(const options of [{admin:false},{native:true,admin:false}]) {
     const h=harness(options);h.login(options.admin);await h.sessions([session('closed')]);
     await h.select('closed');assert.equal(h.html(),'');assert.equal(h.reads.length,0);
     assert.equal(h.node('adminVoteDetails').classList.contains('hidden'),true);assert.equal(h.writes(),0);h.app.dispose();
@@ -87,7 +87,7 @@ test('a session becomes readable exactly at the 24-hour boundary, never a millis
 });
 test('administrator sees voter and three ordered choices, escaped, without email or UID',async()=>{
   for(const language of ['ar','en']) {
-    const h=harness({language});h.login();await h.sessions([session('closed')]);h.reader(async()=>snap([ballot()]));
+    const h=harness({language,native:language==="ar"});h.login();await h.sessions([session('closed')]);h.reader(async()=>snap([ballot()]));
     assert.equal(h.reads.length,0,'Details are fetched only on selection');
     await h.select('closed');const html=h.html();assert.match(html,/Ali &lt;img src=x&gt;/);assert.doesNotMatch(html,/<img|account-a|admin@/);
     assert.ok(html.indexOf('Bader')<html.indexOf('Casem'));assert.ok(html.indexOf('Casem')<html.indexOf('Dawood'));
@@ -133,5 +133,5 @@ test('disposal hides details, clears cached choices and invalidates outstanding 
 test('new audit markup is admin-only and does not alter Firestore rules or native source',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/<article id="adminVoteDetails"[^>]*class="[^"]*hidden"[^>]*data-admin="1"/);
-  assert.match(source,/globalThis\.Capacitor\?\.isNativePlatform\?\.\(\) !== true/);
+  assert.match(source,/return admin && !disposed;/);
 });

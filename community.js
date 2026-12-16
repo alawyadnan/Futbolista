@@ -171,7 +171,7 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
   // Website-only, read-only audit view. Open ballots are never queried here;
   // Firestore independently enforces the same 24-hour closing boundary.
   function canViewAdminVotes() {
-    return admin && !disposed && globalThis.Capacitor?.isNativePlatform?.() !== true;
+    return admin && !disposed;
   }
   function closedAdminSessions() {
     return sessions.filter(session => votingState(session).state === 'closed')

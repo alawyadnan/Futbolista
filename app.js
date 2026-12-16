@@ -28,7 +28,7 @@ import {
   buildDataModel as buildFootballDataModel,
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
-  isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
+  assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
 } from "./data-engine.js?v=500428";
 
 import { countText, directionFor, translate } from "./i18n.js?v=500428";
@@ -936,6 +936,47 @@ document.addEventListener("DOMContentLoaded", () => {
   $("btnLanguage")?.addEventListener("click", toggleLanguage);
   $("btnExportTop")?.addEventListener("click", window.__exportNow);
   $("btnAddPlayer")?.addEventListener("click", addPlayerSafely);
+  for (const [mode, fields] of Object.entries({
+    log:['logGoals','logSide','logGoalType','logDate','logPlayer'],
+    extra:['extraGoalCount','extraGoalSide','extraGoalType','extraGoalMatch','extraGoalPlayer'],
+    edit:['editGoals','editSide','editGoalType','editDate','editPlayer']
+  })) for (const field of fields) $(field)?.addEventListener('input',()=>refreshSlots(mode));
+  $('playersList')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const form = event.target, id = form.dataset.rename;
+    if (!isAdmin || !isDataReady() || !id) return;
+    const name = normalizePlayerName(form.elements.player.value);
+    if (!name) return notify(t('enterName'),'warning');
+    if (rawPlayers.some(p=>String(p.id)!==id && playerNameKey(p.name)===playerNameKey(name))) return notify(t('duplicatePlayer'),'warning');
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      await updateDoc(doc(db,'players',id),{name});
+      notify(t('saved'));
+      form.parentElement.open = false;
+    } catch { notify(t('saveFailed'),'error'); }
+    finally { button.disabled = false; }
+  });
+  $('entryFilterDate')?.addEventListener('change',renderLogs);
+  $('squadEntry')?.addEventListener('toggle',renderTeamRoster);
+  $('teamRoster')?.addEventListener('input',event=>{
+    if (event.target.matches('[type=number]')) event.target.closest('.team-row').querySelector('[type=checkbox]').checked = true;
+    if (!event.target.matches('select')) refreshTeamSlots();
+  });
+  $('saveTeam')?.addEventListener('click',saveTeam);
+  $('logDate')?.addEventListener('change',()=>{
+    if (teamBusy) return;
+    $('teamRoster').replaceChildren();
+    renderTeamRoster();
+  });
+  $('logSide')?.addEventListener('change',()=>refreshTeamSlots());
+  document.querySelector('.admin-hub')?.addEventListener('click', event=>{
+    const action = event.target.closest('[data-hub]')?.dataset.hub;
+    if (!isAdmin || !action) return;
+    if (action === 'export') return exportJSON();
+    if (action === 'playersList') return $('playersList').scrollIntoView({block:'start'});
+    showScreen(action);
+  });
   $("btnAddLog")?.addEventListener("click", addLogSafely);
   $('btnAddGoals')?.addEventListener('click', addGoalsSafely);
   $('extraGoalMatch')?.addEventListener('change', renderGoalAdditionForm);
@@ -1142,7 +1183,127 @@ async function addPlayerSafely() {
    SAFE MATCH ENTRY
 ========================================================= */
 
+function slotMarkup(parts, log, saved) {
+  if (log.ownGoal || !Number.isInteger(log.goals) || log.goals < 1 || log.goals > 99) return '';
+  const options = assistProviders(parts, log);
+  if (!options.length) return '<p class="subnote">' + esc(t('recordedFirst')) + '</p>';
+  return Array.from({length:log.goals}, (_, i) =>
+    '<label class="field"><span>' + esc(t('assistGoal',{n:i+1})) + '</span><select class="select" data-assist>' +
+    '<option value="">' + esc(t('noAssist')) + '</option>' + options.map(p =>
+      '<option value="'+esc(p.playerId)+'"'+(saved[i] === p.playerId ? ' selected' : '')+'>'+esc(playerName(p.playerId))+'</option>'
+    ).join('') + '</select></label>').join('');
+}
+
+function readSlots(box) {
+  return [...box.querySelectorAll('[data-assist]')].map(select => select.value || null);
+}
+
+function refreshSlots(mode, initial) {
+  const box = $(mode+'Assists');
+  if (!box || !isAdmin) return;
+  const edit = mode === 'edit' ? entryById(editingEntryId) : null;
+  const prefix = mode === 'extra' ? 'extraGoal' : mode;
+  const side = $(prefix+'Side').value;
+  const key = mode === 'extra' ? $('extraGoalMatch').value : edit?.matchId || $(prefix+'Date').value;
+  const log = {date:key, playerId:$(prefix+'Player').value, side,
+    goals:Number($(mode === 'extra' ? 'extraGoalCount' : prefix+'Goals').value),
+    ownGoal:$(mode === 'extra' ? 'extraGoalType' : prefix+'GoalType').value === 'own'};
+  const signature = JSON.stringify([key,log.playerId,side]);
+  const saved = initial ?? (box.dataset.owner === signature ? readSlots(box) : []);
+  box.dataset.owner = signature;
+  box.innerHTML = slotMarkup(model.byMatch.get(key) || [], log, saved);
+}
+
+function attachSlots(mode, entry, original = {}) {
+  const box = $(mode+'Assists');
+  if (!box) return;
+  const log = {...original, ...entry, assistIds:readSlots(box)};
+  const slots = assistSlots(model.byMatch.get(matchKeyOf(log)) || [], log, true);
+  if (slots.some(Boolean) || original.assistIds) entry.assistIds = slots;
+}
+
+let teamBusy = false;
+function teamRows() {
+  return [...$('teamRoster').querySelectorAll('[data-team-player]')];
+}
+
+function renderTeamRoster() {
+  if (teamBusy || !isAdmin || !$('squadEntry')?.open) return;
+  const date = $('logDate').value;
+  const box = $('teamRoster');
+  const drafts = new Map(teamRows().map(el => [el.dataset.teamPlayer, {
+    checked:el.querySelector('[type=checkbox]').checked, goals:el.querySelector('[type=number]').value, slots:readSlots(el)
+  }]));
+  const taken = new Set((model.byMatch.get(date) || []).map(p=>p.playerId));
+  box.innerHTML = '<p class="subnote">'+esc(t('teamPick'))+'</p>' +
+    players.filter(p=>!taken.has(String(p.id))).map(p=>{
+      const draft = drafts.get(String(p.id));
+      return '<div class="team-row" data-team-player="'+esc(p.id)+'"><label><input type="checkbox" '+(draft?.checked?'checked':'')+'>'+esc(p.name)+'</label>'+
+        '<input class="input" type="number" min="0" max="99" inputmode="numeric" aria-label="'+esc(p.name+' · '+t('goals'))+'" value="'+esc(draft?.goals || '0')+'"><div class="assist-grid"></div></div>';
+    }).join('');
+  refreshTeamSlots(drafts);
+}
+
+function teamEntries() {
+  return teamRows().filter(el=>el.querySelector('[type=checkbox]').checked).map(el=>({
+    playerId:el.dataset.teamPlayer, date:$('logDate').value, result:$('logResult').value,
+    side:$('logSide').value, goals:el.querySelector('[type=number]').valueAsNumber, ownGoal:false
+  }));
+}
+
+function refreshTeamSlots(drafts) {
+  const entries = teamEntries();
+  const date = $('logDate').value;
+  const parts = [...(model.byMatch.get(date) || []), ...entries.map(e=>({...e,matchKey:date}))];
+  for (const el of teamRows()) {
+    const entry = entries.find(e=>e.playerId===el.dataset.teamPlayer);
+    const box = el.querySelector('.assist-grid');
+    box.innerHTML = entry ? slotMarkup(parts,entry,drafts?.get(entry.playerId)?.slots || readSlots(box)) : '';
+  }
+  return parts;
+}
+
+async function saveTeam() {
+  if (!isAdmin || teamBusy || addLogBusy || !community || !isDataReady()) return;
+  const entries = teamEntries(), first = entries[0];
+  if (!first) return notify(t('choosePlayer'),'warning');
+  if (!isValidISODate(first.date)) return notify(t('invalidDate'),'warning');
+  if (entries.some(e=>!Number.isInteger(e.goals)||e.goals<0||e.goals>99)) return notify(t('invalidGoals'),'warning');
+  const parts = refreshTeamSlots();
+  if (entries.length>100) return notify(t('sessionTooLarge'),'warning');
+  for (const entry of entries) {
+    const row = teamRows().find(el=>el.dataset.teamPlayer===entry.playerId);
+    entry.assistIds = readSlots(row);
+    if (!entry.assistIds.some(Boolean)) delete entry.assistIds;
+    else assistSlots(parts,entry,true);
+  }
+  if (!window.confirm(t('confirmTeam',{count:entries.length,date:first.date,team:teamLabel(first.side),result:t(first.result)}))) return;
+  teamBusy = true;
+  $('squadEntry').inert = true;
+  for (const id of ['logDate','logSide','logResult','saveTeam']) $(id).disabled = true;
+  let count = 0;
+  try {
+    // The existing voting rules require a single opening entry. Save in order,
+    // leaving only uncommitted rows selected if the network drops.
+    for (const entry of entries) {
+      if (!isAdmin || model.byMatch.get(entry.date)?.some(p=>p.playerId===entry.playerId)) throw Error('duplicate');
+      await community.saveMatchEntry({...entry,createdAt:Date.now()});
+      teamRows().find(el=>el.dataset.teamPlayer===entry.playerId)?.remove();
+      $('teamStatus').textContent = t('teamProgress',{count:++count,total:entries.length});
+    }
+    notify(t('saved'));
+  } catch {
+    notify(t('saveFailed')+' · '+t('teamProgress',{count,total:entries.length}),'error');
+  } finally {
+    teamBusy = false;
+    $('squadEntry').inert = false;
+    for (const id of ['logDate','logSide','logResult','saveTeam']) $(id).disabled = false;
+    renderTeamRoster();
+  }
+}
+
 async function addLogSafely() {
+  if (teamBusy) return;
 
   if (!isAdmin) {
     return notify(t("adminRequired"), "warning");
@@ -1357,11 +1518,13 @@ async function addLogSafely() {
         date,
         createdAt: Date.now()
       };
+    attachSlots('log',entry);
     if (community) await community.saveMatchEntry(entry);
     else await addDoc(logsRef,entry);
 
     if ($("logGoals")) $("logGoals").value = "0";
     if ($("logGoalType")) $("logGoalType").value = "normal";
+    refreshSlots("log",[]);
     notify(t("saved"));
 
 
@@ -1462,6 +1625,7 @@ async function addGoalsSafely() {
     prepared = prepareGoalAddition(model, rawLogs, { matchKey: $('extraGoalMatch')?.value,
       playerId: $('extraGoalPlayer')?.value, goals: $('extraGoalCount')?.value,
       side: $('extraGoalSide')?.value, ownGoal: $('extraGoalType')?.value === 'own' });
+    attachSlots('extra',prepared.entry);
   } catch (error) { return notify(t(error.message), 'warning'); }
   const signature = JSON.stringify(prepared);
   if (goalAdditionRequest?.signature !== signature) goalAdditionRequest = {
@@ -1480,6 +1644,7 @@ async function addGoalsSafely() {
     });
     goalAdditionRequest = null;
     if ($('extraGoalCount')) $('extraGoalCount').value = '1';
+    refreshSlots('extra',[]);
     notify(t('additionalGoalsSaved'));
   } catch (error) {
     console.error('Goal addition failed:', error);
@@ -2087,6 +2252,9 @@ function renderScreenContents(screen) {
   } else if (screen === "matches") {
     renderLogs();
     renderGoalAdditionForm();
+    refreshSlots('log');
+    refreshSlots('extra');
+    renderTeamRoster();
   }
 
   document.querySelectorAll(`#screen-${screen} .skeleton-list`).forEach(element => {
@@ -4251,6 +4419,9 @@ function renderPlayersAdmin() {
 
                 </div>
 
+                <details class="rename-panel"><summary>${esc(t('renamePlayer'))}</summary>
+                  <form data-rename="${esc(p.id)}"><input name="player" class="input" required aria-label="${esc(t('name'))}" value="${esc(rawPlayers.find(row=>row.id===p.id)?.name || p.name)}"><button type="submit" class="btn btn-primary">${esc(t('saveChanges'))}</button></form>
+                </details>
                 <div class="entry-actions admin-player-actions">
                   <button type="button" class="btn btn-quiet btn-compact" data-player-photo="${esc(p.id)}">${esc(t(p.photo ? 'changePhoto' : 'setPhoto'))}</button>
                   ${p.photo ? `<button type="button" class="btn btn-quiet btn-compact" data-player-photo-remove="${esc(p.id)}">${esc(t('removePhoto'))}</button>` : ''}
@@ -4333,11 +4504,8 @@ function renderLogs() {
 
 
   box.innerHTML =
-    rawLogs
-      .slice(
-        0,
-        30
-      )
+    rawLogs.filter(l=>!$('entryFilterDate')?.value || l.date === $('entryFilterDate').value)
+      .slice(0,$('entryFilterDate')?.value ? Infinity : 30)
       .map(
         l => {
 
@@ -4592,6 +4760,7 @@ function openEntryEditor(id) {
   if ($("editLockedNote")) $("editLockedNote").hidden = !additional;
   for (const fieldId of ["editDate", "editPlayer", "editResult"]) if ($(fieldId)) $(fieldId).disabled = additional;
   if ($("entryEditError")) $("entryEditError").hidden = true;
+  refreshSlots('edit',entry.assistIds || []);
   openModal("entryEditModal", additional ? "editGoals" : "editDate");
 }
 
@@ -4611,6 +4780,7 @@ async function saveEntryEdit(event) {
   const ownGoal = $("editGoalType")?.value === "own";
   let payload;
   if (additional) {
+    if (!goals) return fail(t('invalidAdditionalGoals'));
     payload = { goals, ownGoal, createdAt: Date.now(), goalAddition: { side: $("editSide")?.value === "B" ? "B" : "A" } };
   } else {
     const playerId = String($("editPlayer")?.value || "");
@@ -4629,6 +4799,7 @@ async function saveEntryEdit(event) {
     }
     payload = { playerId, date, goals, result, side, ownGoal, createdAt: Date.now() };
   }
+  try { attachSlots('edit',payload,entry); } catch { return fail(t('invalidAssist')); }
   const button = $("btnSaveEntryEdit");
   setButtonBusy(button, true, t("saving"));
   try {
@@ -4655,6 +4826,7 @@ function openDeleteEntry(id) {
 }
 
 async function confirmDeleteEntry() {
+  if (!isAdmin) return;
   const entry = entryById(deletingEntryId);
   if (!entry) return closeModal();
   const button = $("btnConfirmDeleteEntry");

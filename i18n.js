@@ -2,6 +2,8 @@ export const DEFAULT_LANGUAGE = "en";
 
 const messages = {
   en: {
+    renamePlayer:"Edit name", assists:"Assists", contributions:"Goals + assists", apm:"Assists / match", cpm:"G+A / match", noAssist:"No assist", assistGoal:"Assist · goal {n}", invalidAssist:"Choose a teammate for each assist.", backupJSON:"Export JSON",
+    quickTeam:"Quick team entry", saveTeam:"Save team", confirmTeam:"Save {count} entries for {date} · {team} · {result}?", teamProgress:"Saved {count} of {total}", teamPick:"Select players and enter goals. Date, team and result follow the entry below.", recordedFirst:"Record teammates first, then edit this entry to add assists.", periodStats:"Season stats", topCreator:"Most assists", period:"Period",
     rankingHighlights: "Ranking highlights", playerMatchFilter: "Player match filter",
     scoredMatches: "Scored", hatTrickMatches: "Hat-tricks", showTheseMatches: "View these matches",
     viewRanking: "View ranking",
@@ -202,6 +204,8 @@ const messages = {
     fixedForAddedGoals: "Fixed for added goals."
   },
   ar: {
+    renamePlayer:"تعديل الاسم", assists:"الصناعات", contributions:"المساهمات التهديفية", apm:"صناعة / مباراة", cpm:"مساهمة / مباراة", noAssist:"بدون صناعة", assistGoal:"صانع الهدف {n}", invalidAssist:"اختر لاعبًا من نفس الفريق لكل صناعة.", backupJSON:"تصدير JSON",
+    quickTeam:"إدخال فريق دفعة واحدة", saveTeam:"حفظ الفريق", confirmTeam:"حفظ {count} مشاركات بتاريخ {date} · {team} · {result}؟", teamProgress:"تم حفظ {count} من {total}", teamPick:"اختر اللاعبين وأدخل الأهداف. التاريخ والفريق والنتيجة من نموذج الإدخال أدناه.", recordedFirst:"سجّل زملاء اللاعب أولًا، ثم أضف الصناعات من تعديل السجل.", periodStats:"إحصائيات الموسم", topCreator:"الأكثر صناعة", period:"الفترة",
     rankingHighlights: "أبرز الترتيب", playerMatchFilter: "تصفية مباريات اللاعب",
     scoredMatches: "سجّل فيها", hatTrickMatches: "هاتريك", showTheseMatches: "عرض هذه المباريات",
     viewRanking: "عرض الترتيب",
