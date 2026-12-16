@@ -11,6 +11,19 @@ const adminToken = {email:'admin@ftbll.live',email_verified:false};
 const dbFor = (uid, verified=true) => env.authenticatedContext(uid,{email:`${uid}@example.test`,email_verified:verified}).firestore();
 const adminDb = () => env.authenticatedContext('admin',adminToken).firestore();
 const guestDb = () => env.unauthenticatedContext().firestore();
+
+test('only the administrator can create, correct or delete assisted entries',async()=>{
+  const data={date:'2027-01-01',playerId:'a',goals:2,assistIds:['b',null],result:'win',side:'A'};
+  for(const db of [guestDb(),dbFor('member')]) await assertFails(setDoc(doc(db,'logs','new'),data));
+  const ref=doc(adminDb(),'logs','goals');
+  await assertSucceeds(setDoc(ref,data));
+  for(const db of [guestDb(),dbFor('member')]){
+    await assertFails(updateDoc(doc(db,'logs','goals'),{assistIds:['c',null]}));
+    await assertFails(deleteDoc(doc(db,'logs','goals')));
+  }
+  await assertSucceeds(updateDoc(ref,{assistIds:[null,'c']}));
+  await assertSucceeds(deleteDoc(ref));
+});
 const requestData = (uid,pid) => ({requestedPlayerId:pid,email:`${uid}@example.test`,status:'pending',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
 const profileData = () => ({displayName:'Player A',preferredNumber:9,updatedAt:serverTimestamp()});
 const ballotData = (pid='a') => ({voterPlayerId:pid,firstPlayerId:'b',secondPlayerId:'c',thirdPlayerId:'d',submittedAt:serverTimestamp(),updatedAt:serverTimestamp()});

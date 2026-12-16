@@ -92,7 +92,8 @@ export function validateGoalAdditionSave(source, entry, existing = null) {
     || normalizeSide(source) !== entry.side || normalizeResult(source) !== entry.result) throw new Error('additionalNeedsAppearance');
   if (!existing) return 'create';
   const fields = ['playerId', 'date', 'matchId', 'side', 'result', 'goals', 'ownGoal', 'createdAt'];
-  if (goalAdditionSide(existing) === goalAdditionSide(entry) && fields.every(key => existing[key] === entry[key])) return 'saved';
+  if (goalAdditionSide(existing) === goalAdditionSide(entry) && fields.every(key => existing[key] === entry[key])
+    && JSON.stringify(existing.assistIds || []) === JSON.stringify(entry.assistIds || [])) return 'saved';
   throw new Error('additionalSaveConflict');
 }
 
@@ -107,7 +108,30 @@ function matchScorers(parts, side) {
   });
 }
 
+// A nullable slot belongs to a goal, not to a unique provider. A player
+// can set up multiple goals, including goals scored after changing sides.
+export function assistProviders(parts, log) {
+  const side = goalAdditionSide(log) || normalizeSide(log);
+  return parts.filter(p => p.playerId !== String(log.playerId) && p.matchKey === matchKeyOf(log)
+    && (p.side === side || p.additionalGoalsBySide?.[side]?.normalGoals > 0));
+}
+
+export function assistSlots(parts, log, strict = false) {
+  const ids = Array.isArray(log.assistIds) ? log.assistIds : [];
+  const limit = isOwnGoal(log) ? 0 : safeGoals(log.goals);
+  const allowed = new Set(assistProviders(parts, log).map(p => p.playerId));
+  if (strict && (ids.length > limit || ids.some(id => id !== null && !allowed.has(id)))) throw Error('invalidAssist');
+  return ids.slice(0, limit).map(id => allowed.has(id) ? id : null);
+}
+
+export function attackStats(parts) {
+  const goals = parts.reduce((n,p) => n + p.normalGoals, 0);
+  const assists = parts.reduce((n,p) => n + (p.assists || 0), 0);
+  return {assists, contributions: goals + assists, apm: assists / (parts.length || 1), cpm: (goals + assists) / (parts.length || 1)};
+}
+
 export function buildDataModel(players = [], rawLogs = []) {
+  const normalSources = new Map();
   const participationMap = new Map();
   const orderedLogs = [...rawLogs].sort(compareRawOldestFirst);
 
@@ -130,6 +154,8 @@ export function buildDataModel(players = [], rawLogs = []) {
     }
 
     const goals = safeGoals(log?.goals);
+    // Use one canonical aggregate, even when legacy documents overlap.
+    if (!isOwnGoal(log) && goals && goals >= participation.normalGoals) normalSources.set(key, log);
     const goalField = isOwnGoal(log) ? "ownGoals" : "normalGoals";
     participation[goalField] = Math.max(participation[goalField], goals);
     participation.rawCount += 1;
@@ -185,6 +211,20 @@ export function buildDataModel(players = [], rawLogs = []) {
   }
 
   const matchSummaries = new Map();
+  for (const log of [...normalSources.values(), ...additions.values()]) {
+    if (!log.assistIds?.length || isOwnGoal(log)) continue;
+    const key = matchKeyOf(log);
+    const parts = byMatch.get(key);
+    const scorer = parts?.find(p => p.playerId === String(log.playerId));
+    if (!scorer) continue;
+    const side = goalAdditionSide(log) || scorer.side;
+    for (const id of assistSlots(parts, {...log, side})) {
+      if (!id) continue;
+      const provider = parts.find(p => p.playerId === id);
+      provider.assists = (provider.assists || 0) + 1;
+      (scorer.assistedBy ||= []).push({side, playerId:id});
+    }
+  }
   for (const [matchKey, parts] of byMatch) {
     const teamA = parts.filter(part => part.side === "A");
     const teamB = parts.filter(part => part.side === "B");
@@ -219,6 +259,7 @@ export function buildDataModel(players = [], rawLogs = []) {
       }
     }
     stat.matches = matches.length;
+    Object.assign(stat, attackStats(matches));
     for (let index = matches.length - 1; index >= 0 && matches[index].result === "win"; index -= 1) stat.current += 1;
     stat.winPct = stat.matches ? stat.wins / stat.matches : 0;
     stat.gpm = stat.matches ? stat.goals / stat.matches : 0;
