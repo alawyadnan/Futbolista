@@ -17,7 +17,7 @@ const source = readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 test('recent comparison uses the latest five canonical appearances, not five group matches', () => {
-  assert.deepEqual(computeComparisonWindow(model,'a','recent'), {matches:5,wins:4,draws:0,losses:1,goals:6,winPct:.8,gpm:1.2,current:1,best:3});
+  assert.deepEqual(computeComparisonWindow(model,'a','recent'), {matches:5,wins:4,draws:0,losses:1,goals:6,assists:0,contributions:6,apm:0,cpm:1.2,winPct:.8,gpm:1.2,current:1,best:3});
   assert.equal(computeComparisonWindow(model,'b','recent').matches,1);
   assert.equal(computeComparisonWindow(model,'b','recent').losses,1);
 });
@@ -66,7 +66,7 @@ test('actual comparison renderer exposes the selected scope with honest partial 
   for (const scope of ['all','recent']) for (const lang of ['en','ar']) {
     const box={innerHTML:''};
     const nodes={cmpPlayerB:{value:'b'},compareResult:box};
-    runInNewContext(render+'\nrenderCompare();',{$:id=>nodes[id],currentProfileId:'a',players,model,comparisonScope:scope,
+    runInNewContext(render+'\nrenderCompare();',{$:id=>nodes[id],currentProfileId:'a',players,model,seasonScope:()=>model,periodPicker:()=>'',chosenPeriod:'',comparisonScope:scope,
       computeComparisonWindow,computeFootballHeadToHead:computeHeadToHead,renderDuelRecord,language:lang,communityEnabled:false,emptyStats:()=>({}),updatePageContext(){},
       t:key=>translate(lang,key),esc,buildPlayerAvatar,renderFormDots:()=>'',fmtPct:v=>Math.round(v*100)+'%',fmt2:v=>v.toFixed(2),compareMetricValues});
     assert.match(box.innerHTML,new RegExp(`data-compare-scope="${scope}" aria-pressed="true"`));
@@ -111,7 +111,7 @@ test('quick ranking buttons update state without replacing focused or scrolled n
   let writes=0;
   const buttons=['winPct','goals','motmAwards','votingPoints'].map(key=>({dataset:{rankingSort:key},setAttribute(_key,value){this.pressed=value;}}));
   const box={dataset:{},set innerHTML(value){this.markup=value;writes++;},querySelectorAll:()=>buttons};
-  const fn=runInNewContext(render+'\nrenderRankingShortcuts;',{$:()=>box,language:'ar',communityEnabled:true,esc,t:key=>translate('ar',key)});
+  const fn=runInNewContext(render+'\nrenderRankingShortcuts;',{$:id=>id==='box'?box:null,language:'ar',communityEnabled:true,esc,t:key=>translate('ar',key)});
   fn('box','goals');fn('box','motmAwards');
   assert.equal(writes,1);assert.equal(buttons[1].pressed,'false');assert.equal(buttons[2].pressed,'true');
 });

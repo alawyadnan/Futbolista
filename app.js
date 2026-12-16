@@ -28,22 +28,22 @@ import {
   buildDataModel as buildFootballDataModel,
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
-  assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500428";
+  periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
+} from "./data-engine.js?v=500429";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500428";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500428";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500428';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500428";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500428";
-import { resolvePublicPlayers } from "./community-engine.js?v=500428";
-import { createCommunity } from "./community.js?v=500428";
-import { createHighlights } from "./highlights.js?v=500428";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500428";
-import { isNativeApp, initializeNativeApp, shareNativeContent, exportNativeJSON } from "./platform.js?v=500428";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500428";
-import { observeConnectivity } from "./connectivity.js?v=500428";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500428';
+import { countText, directionFor, translate } from "./i18n.js?v=500429";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500429";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500429';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500429";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500429";
+import { resolvePublicPlayers } from "./community-engine.js?v=500429";
+import { createCommunity } from "./community.js?v=500429";
+import { createHighlights } from "./highlights.js?v=500429";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500429";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500429";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500429";
+import { observeConnectivity } from "./connectivity.js?v=500429";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500429';
 
 import {
   appRouteFor,
@@ -69,7 +69,7 @@ import {
   parseAppRoute,
   playerNameKey,
   selectDisplayMonth
-} from "./ux-utils.js?v=500428";
+} from "./ux-utils.js?v=500429";
 
 
 /* =========================================================
@@ -817,6 +817,14 @@ document.addEventListener("DOMContentLoaded", () => {
     $("compareResult")?.querySelector(`[data-compare-scope="${comparisonScope}"]`)?.focus({ preventScroll: true });
   });
 
+  $('playerSeason')?.addEventListener('click',e=>{ if(e.target.closest('[data-share-card]')) shareSeasonCard(); });
+  document.addEventListener('change',event=>{
+    if (!event.target.matches('[data-season]')) return;
+    chosenPeriod=event.target.value;
+    const screen=event.target.closest('.screen');
+    renderScreenContents(screen.id.slice(7));
+    screen.querySelector('[data-season]')?.focus({preventScroll:true});
+  });
   $("btnShareProfile")?.addEventListener("click", sharePlayerProfile);
   $("btnHistoryReturn")?.addEventListener("click", returnFromMatchHistory);
   $('btnBrowseMatches')?.addEventListener('click', () => {
@@ -966,6 +974,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $('saveTeam')?.addEventListener('click',saveTeam);
   $('logDate')?.addEventListener('change',()=>{
     if (teamBusy) return;
+    $('teamStatus').textContent = '';
     $('teamRoster').replaceChildren();
     renderTeamRoster();
   });
@@ -1068,7 +1077,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500428").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500429").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -2276,7 +2285,7 @@ function renderLoadFailure(screen) {
     element.innerHTML = emptyState("!", t("noData"), t("noDataLead"), true);
   });
   if (screen === "table" && $("tableBody")) {
-    $("tableBody").innerHTML = `<tr><td colspan="12" class="noteCell">${esc(t("noData"))}</td></tr>`;
+    $("tableBody").innerHTML = `<tr><td colspan="16" class="noteCell">${esc(t("noData"))}</td></tr>`;
   }
 }
 
@@ -2443,6 +2452,7 @@ function handleCompareSelection() {
 
 function renderInForm() {
 
+  const scope = seasonScope();
   const box =
     $("inFormList");
 
@@ -2459,7 +2469,7 @@ function renderInForm() {
 
       .filter(
         p =>
-          model
+          scope
             .eligibleIds
             .has(
               String(
@@ -2478,7 +2488,7 @@ function renderInForm() {
 
 
           const form =
-            model.forms[pid]
+            scope.forms[pid]
             ||
             {
               formPoints: 0,
@@ -2489,7 +2499,7 @@ function renderInForm() {
 
 
           const s =
-            model.stats[pid]
+            scope.stats[pid]
             ||
             emptyStats();
 
@@ -3041,18 +3051,106 @@ function monthPlayerItem(
    DASHBOARD
 ========================================================= */
 
+// Keep voting, the account directory and entry validation on the full model.
+let chosenPeriod = null, periodCache;
+function seasonScope() {
+  const period = chosenPeriod ?? localISODate().slice(0,4);
+  if (periodCache?.source !== model || periodCache.period !== period) {
+    periodCache = {source:model, period, value:periodModel(model,rawLogs,period)};
+  }
+  return periodCache.value;
+}
+
+function periodPicker(awards = false) {
+  const current = localISODate().slice(0,4);
+  const active = awards ? '' : chosenPeriod ?? current;
+  const months = [...model.participationsByMonth.keys()].sort().reverse();
+  const years = [...new Set([current,...months.map(m=>m.slice(0,4))])].sort().reverse();
+  const options = ['', ...years, ...months].map(key =>
+    '<option value="'+key+'"'+(key===active?' selected':'')+'>'+esc(key || t('allTime'))+'</option>').join('');
+  return '<label class="period-control"><span>'+esc(t(awards?'allTime':'periodStats'))+'</span><select class="select" data-season '+(awards?'disabled':'')+'>'+options+'</select></label>';
+}
+
+function seasonPanel(pid) {
+  const box = $(pid ? 'playerSeason' : 'seasonLeaders');
+  if (!box) return;
+  const source = seasonScope();
+  let html = periodPicker();
+  if (pid) {
+    const stats = source.stats[pid] || emptyStats();
+    const recent = (source.byPlayer.get(pid) || []).slice(-5);
+    const rolling = attackStats(recent);
+    html += '<div class="season-numbers">'+['matches','goals','assists','contributions','apm','cpm'].map(key =>
+      '<div><strong>' + (['apm','cpm'].includes(key) ? fmt2(stats[key] || 0) : stats[key] || 0) + '</strong><span>'+esc(t(key))+'</span></div>').join('')+'</div>';
+    html += '<div class="season-recent"><span>'+esc(t('last5'))+' · '+esc(t('contributions'))+' <b>'+rolling.contributions+'</b></span>'+renderFormDots(recent.map(p=>p.result))+'</div>';
+    html += '<button class="btn btn-quiet full" data-share-card type="button">'+esc(t('shareCard'))+'</button>';
+  } else {
+    html += '<div class="season-top">'+['assists','contributions'].map(key=>{
+      const rows = Object.entries(source.stats).filter(([,s])=>s[key]>0).sort((a,b)=>b[1][key]-a[1][key]);
+      const leaders = rows.filter(([,s])=>s[key]===rows[0][1]);
+      return '<section><h3>'+esc(t(key))+'</h3>'+(leaders.map(([id,s])=>
+        '<button type="button" data-open-player="'+esc(id)+'"><bdi>'+esc(playerName(id))+'</bdi><strong>'+s[key]+'</strong></button>'
+      ).join('') || '—')+'</section>';
+    }).join('')+'</div>';
+  }
+  box.innerHTML = html;
+}
+
+async function shareSeasonCard() {
+  if (shareBusy) return;
+  const id = String(currentProfileId), stats = seasonScope().stats[id];
+  if (!stats) return;
+  shareBusy = true;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080; canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0,0,1080,1080);
+    gradient.addColorStop(0,'#174a35'); gradient.addColorStop(1,'#050907');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,1080,1080);
+    ctx.strokeStyle='#43df8726'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(540,0,450,0,Math.PI); ctx.stroke();
+    ctx.textAlign='center';
+    const line = (value,x,y,size,color='#f1fbf5',width=930)=>{
+      ctx.font='bold '+size+'px system-ui'; ctx.fillStyle=color; ctx.fillText(value,x,y,width);
+    };
+    line('FUTBOLISTA',540,108,48,'#43df87');
+    line(playerName(id),540,256,96);
+    line((chosenPeriod ?? localISODate().slice(0,4)) || t('allTime'),540,345,45,'#b7f36b');
+    ['matches','goals','assists','contributions','apm','cpm'].forEach((key,i)=>{
+      const x=180+360*(language==='ar'?2-i%3:i%3), y=535+230*Math.floor(i/3);
+      line(i>3?fmt2(stats[key]):stats[key],x,y,88);
+      line(t(key),x,y+66,35,'#b9dace',318);
+    });
+    line('ftbll.live',540,998,38,'#43df87');
+    const png = canvas.toDataURL('image/png');
+    if (await shareNativeCard(png)) return;
+    const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw Error('card');
+    const files = [new File([blob],'Futbolista.png',{type:'image/png'})];
+    if (navigator.canShare?.({files})) await navigator.share({files});
+    else {
+      const link=document.createElement('a'); link.href=png; link.download='Futbolista.png'; link.click();
+    }
+  } catch(error) {
+    if (error.name!=='AbortError') notify(t('shareFailed'),'error');
+  } finally { shareBusy=false; }
+}
+
 function renderDashboard() {
+  const scope = seasonScope();
+  seasonPanel();
   renderPinnedPlayer();
 
-  if ($("seasonMatches")) $("seasonMatches").textContent = model.totalMatches;
-  if ($("seasonPlayers")) $("seasonPlayers").textContent = players.length;
+  if ($("seasonMatches")) $("seasonMatches").textContent = scope.totalMatches;
+  if ($("seasonPlayers")) $("seasonPlayers").textContent = Object.values(scope.stats).filter(s=>s.matches).length;
 
   const rows =
     players
 
       .filter(
         p =>
-          model
+          scope
             .eligibleIds
             .has(
               String(
@@ -3067,7 +3165,7 @@ function renderDashboard() {
           p,
 
           s:
-            model.stats[
+            scope.stats[
               String(
                 p.id
               )
@@ -3319,11 +3417,13 @@ function renderDashboard() {
 function rankingRows(sortBy) {
   const awardSort = communityEnabled && AWARD_SORT_KEYS.includes(sortBy);
   const snapshot = highlights?.getStatistics();
-  const rows = players.filter(p => awardSort || model.eligibleIds.has(String(p.id))).map(p => {
-    const id = String(p.id), s = model.stats[id] || emptyStats();
-    const form = model.forms[id] || {formPoints:0,formIcons:'',formResults:[]};
+  const scope = awardSort ? model : seasonScope();
+  const attackSort = ['assists','contributions','apm','cpm'].includes(sortBy);
+  const rows = players.filter(p => awardSort || (attackSort ? scope.stats[p.id]?.matches > 0 : scope.eligibleIds.has(String(p.id)))).map(p => {
+    const id = String(p.id), s = scope.stats[id] || emptyStats();
+    const form = scope.forms[id] || {formPoints:0,formIcons:'',formResults:[]};
     const awards = snapshot?.byPlayer.get(id);
-    return {id, name:p.name || '', matches:s.matches, wins:s.wins, goals:s.goals, winPct:s.winPct,
+    return {id, name:p.name || '', assists:s.assists,contributions:s.contributions,apm:s.apm,cpm:s.cpm, matches:s.matches, wins:s.wins, goals:s.goals, winPct:s.winPct,
       gpm:s.gpm, curStreak:s.current, bestStreak:s.best, formPoints:form.formPoints,
       formIcons:form.formIcons, formResults:form.formResults || [],
       votingPoints:awards?.votingPoints || 0, motmAwards:awards?.motmAwards || 0, monthAwards:awards?.monthAwards || 0};
@@ -3331,7 +3431,7 @@ function rankingRows(sortBy) {
   const ready = sortBy === 'monthAwards' || snapshot?.complete;
   // Never publish an apparently final ordering from a partially loaded archive.
   return {rows: awardSort ? (ready ? rankAwardRows(rows,sortBy) : []) : rows.sort(sorter(sortBy)),
-    awardSort, complete:!!snapshot?.complete, pending:awardSort && !ready, error:!!snapshot?.error};
+    awardSort, scoped:scope !== model, complete:!!snapshot?.complete, pending:awardSort && !ready, error:!!snapshot?.error};
 }
 
 function rankingStatus(error) {
@@ -3341,7 +3441,15 @@ function rankingStatus(error) {
 function renderRankingShortcuts(id, sortBy) {
   const box = $(id);
   if (!box) return;
-  const keys = [['winPct', 'winPct'], ['goals', 'topScorers'], ...(communityEnabled ? [['motmAwards', 'motmShort'], ['votingPoints', 'votingPoints']] : [])];
+  const periodBox = $(id==='tableShortcuts'?'tablePeriod':'leaderPeriod');
+  if (periodBox) {
+    const label = periodPicker(AWARD_SORT_KEYS.includes(sortBy));
+    if (periodBox.dataset.markup !== label) {
+      periodBox.innerHTML = label;
+      periodBox.dataset.markup = label;
+    }
+  }
+  const keys = [['winPct', 'winPct'], ['goals', 'topScorers'], ['assists','assists'],['contributions','contributions'], ...(communityEnabled ? [['motmAwards', 'motmShort'], ['votingPoints', 'votingPoints']] : [])];
   // Keep the button nodes stable: sorting must not reset internal scroll or focus.
   const signature = `${language}:${communityEnabled}`;
   if (box.dataset.signature !== signature) {
@@ -3361,7 +3469,7 @@ function renderLeaderboard() {
   renderRankingShortcuts('leaderboardShortcuts', sortBy);
 
 
-  const { rows: allRows, awardSort, complete, pending, error } = rankingRows(sortBy);
+  const { rows: allRows, awardSort, scoped, complete, pending, error } = rankingRows(sortBy);
   const rows = filterRankingRows(allRows, $("leaderboardSearch")?.value || "", awardSort);
   const podium = $('leaderboardPodium');
   if (podium) {
@@ -3404,7 +3512,7 @@ function renderLeaderboard() {
                 <span class="leader-score" data-primary-metric="${metric.key}"><strong dir="ltr">${esc(metric.value)}</strong><span>${esc(t(metric.labelKey))}</span></span>
               </span>
                   <span class="leader-metrics">
-                    ${communityEnabled ? `<span class="metric-chip ${sortBy === 'votingPoints' ? 'is-sort-key' : ''}">${esc(t('votingPoints'))} <strong>${complete ? r.votingPoints : '—'}</strong></span><span class="metric-chip ${sortBy === 'motmAwards' ? 'is-sort-key' : ''}">MOTM <strong>${complete ? r.motmAwards : '—'}</strong></span><span class="metric-chip ${sortBy === 'monthAwards' ? 'is-sort-key' : ''}">${esc(t('monthAwards'))} <strong>${r.monthAwards}</strong></span>` : ''}
+                    ${communityEnabled && !scoped ? `<span class="metric-chip ${sortBy === 'votingPoints' ? 'is-sort-key' : ''}">${esc(t('votingPoints'))} <strong>${complete ? r.votingPoints : '—'}</strong></span><span class="metric-chip ${sortBy === 'motmAwards' ? 'is-sort-key' : ''}">MOTM <strong>${complete ? r.motmAwards : '—'}</strong></span><span class="metric-chip ${sortBy === 'monthAwards' ? 'is-sort-key' : ''}">${esc(t('monthAwards'))} <strong>${r.monthAwards}</strong></span>` : ''}
                     <span class="metric-chip ${sortBy === "form" ? "is-sort-key" : ""}">${esc(t("form"))} <strong>${formatFormPoints(r.formPoints)}</strong></span>
                     <span class="metric-chip">${renderFormDots(r.formResults)}</span>
                     <span class="metric-chip ${sortBy === "matches" ? "is-sort-key" : ""}">${esc(t("matches"))} <strong>${r.matches}</strong></span>
@@ -3441,7 +3549,7 @@ function renderTable() {
   renderRankingShortcuts('tableShortcuts', sortBy);
 
 
-  const { rows: allRows, awardSort, complete, pending, error } = rankingRows(sortBy);
+  const { rows: allRows, awardSort, scoped, complete, pending, error } = rankingRows(sortBy);
   const rows = filterRankingRows(allRows, $("tableSearch")?.value || "", awardSort);
   if ($("tableSearchCount")) $("tableSearchCount").textContent = pending ? "" : t('searchResultsCount', { count: rows.length, total: allRows.length });
 
@@ -3457,12 +3565,12 @@ function renderTable() {
   }
 
 
-  if ($('tableScope')) $('tableScope').textContent = t(awardSort ? 'allPlayersRanking' : 'allEligible');
+  if ($('tableScope')) $('tableScope').textContent = t(awardSort ? 'allPlayersRanking' : ['assists','contributions','apm','cpm'].includes(sortBy) ? 'periodStats' : 'allEligible');
   const wrap = body.closest('.tablewrap');
   const scrollPosition = captureTableScrollPosition(wrap);
   // On narrow screens, bring the requested award metric beside the player name.
   body.closest('table')?.classList.toggle('award-sorted', awardSort);
-  body.innerHTML = pending ? `<tr><td colspan="12">${rankingStatus(error)}</td></tr>` :
+  body.innerHTML = pending ? `<tr><td colspan="16">${rankingStatus(error)}</td></tr>` :
     rows.length
       ?
       rows
@@ -3489,6 +3597,10 @@ function renderTable() {
               <td data-sort-key="wins">${r.wins}</td>
 
               <td data-sort-key="goals">${r.goals}</td>
+              <td data-sort-key="assists">${r.assists || 0}</td>
+              <td data-sort-key="contributions">${r.contributions ?? r.goals}</td>
+              <td data-sort-key="apm">${fmt2(r.apm || 0)}</td>
+              <td data-sort-key="cpm">${fmt2(r.cpm || 0)}</td>
 
               <td data-sort-key="winPct">${fmtPct(r.winPct)}</td>
 
@@ -3506,7 +3618,7 @@ function renderTable() {
 
       :
 
-      `<tr><td colspan="12" class="noteCell">${esc(t(allRows.length ? "noSearchPlayers" : "noRanked"))}</td></tr>`;
+      `<tr><td colspan="16" class="noteCell">${esc(t(allRows.length ? "noSearchPlayers" : "noRanked"))}</td></tr>`;
 
   const table = body.closest("table");
   table?.querySelectorAll('tr').forEach(row => {
@@ -3523,6 +3635,7 @@ function renderTable() {
   const activeHeader = table?.querySelector(`thead th[data-sort-key="${sortBy}"]`);
   activeHeader?.setAttribute("aria-sort", sortBy === "name" ? "ascending" : "descending");
   applyTableColumns(table, sortBy, communityEnabled, language);
+  if (scoped) table?.querySelectorAll('[data-award-stat]').forEach(cell=>{cell.hidden=true;});
   restoreTableScrollPosition(wrap, directionFor(language), scrollPosition);
 
 }
@@ -3675,6 +3788,7 @@ function renderPlayerProfile(
   }
 
   updatePageContext("playerprofile", p.name || t("profile"));
+  seasonPanel(String(pid));
 
 
   const s =
@@ -3836,7 +3950,7 @@ function renderProfileMatches(pid) {
     const ownGoal = participation.ownGoals ? `<span class="own-goal-tag">${esc(t("ownGoal"))}${participation.ownGoals > 1 ? ` ×${participation.ownGoals}` : ""}</span>` : "";
     return `<button type="button" class="profile-match-row" data-open-match="${esc(participation.matchKey)}">
       <span class="result-badge ${participation.result}" aria-label="${esc(t(participation.result))}">${esc(shortResultLabel(participation.result))}</span>
-      <div><strong>${esc(formatMatchDate(participation.date))}</strong><span>${esc(teamLabel(participation.side))} · ${esc(countText(language, participation.normalGoals, "goal"))}</span></div>
+      <div><strong>${esc(formatMatchDate(participation.date))}</strong><span>${esc(teamLabel(participation.side))} · ${esc(countText(language, participation.normalGoals, "goal"))}${participation.assists ? ' · '+esc(t('assists'))+' '+participation.assists : ''}</span></div>
       ${ownGoal}<b dir="ltr" aria-label="${esc(match ? t("matchScoreAria", { a: match.scoreA, b: match.scoreB }) : "—")}">${score}</b><span class="sr-only">${esc(t("details"))}</span>
     </button>`;
   }).join("");
@@ -4306,6 +4420,7 @@ function sideLines(
                 <bdi dir="auto">${esc(name)}</bdi>
                 ${x.goalsOnly ? `<span class="goals-only-tag">${esc(t('goalsOnly'))}</span>` : ''}
                 ${ownGoalBadge}
+                ${x.assistedBy?.length ? '<small class="pass-line">'+esc(t('assists'))+' · '+x.assistedBy.map(a=>esc(playerName(a.playerId))).join(' · ')+'</small>' : ''}
                 <span class="sr-only">${esc(t("openProfileAction"))}</span>
               </button>
 
@@ -4868,10 +4983,11 @@ function renderCompare() {
   shareButton?.classList.remove("hidden");
   meetingsButton?.classList.remove('hidden');
   updatePageContext("compare", `${aPlayer.name} ${t("versus")} ${bPlayer.name}`);
-  const aStats = computeComparisonWindow(model, aId, comparisonScope);
-  const bStats = computeComparisonWindow(model, bId, comparisonScope);
-  const aForm = model.forms[aId] || { formResults: [], formPoints: 0 };
-  const bForm = model.forms[bId] || { formResults: [], formPoints: 0 };
+  const scope = seasonScope();
+  const aStats = computeComparisonWindow(scope, aId, comparisonScope);
+  const bStats = computeComparisonWindow(scope, bId, comparisonScope);
+  const aForm = scope.forms[aId] || { formResults: [], formPoints: 0 };
+  const bForm = scope.forms[bId] || { formResults: [], formPoints: 0 };
   const h2h = computeHeadToHead(aId, bId);
   const identity = (player, side) => `<button type="button" class="compareName compare-player-${side} inline-player-link" data-open-player="${esc(player.id)}"><span class="compare-avatar" aria-hidden="true">${esc(buildPlayerAvatar(player.name).initials)}</span><bdi dir="auto">${esc(player.name)}</bdi><span class="sr-only"> ${esc(t("openProfileAction"))}</span></button>`;
   const metric = (key, label = key, format = String) => compareStatLine(t(label), format(aStats[key]), format(bStats[key]), aStats[key], bStats[key]);
@@ -4883,14 +4999,19 @@ function renderCompare() {
     </div>
     <div class="card compare-individual">
       <h2 class="card-title">${esc(t("individualStats"))}</h2>
+      ${periodPicker()}
       <div class="segment-control compare-scope" role="group" aria-label="${esc(t('comparisonPeriod'))}">
-        <button type="button" data-compare-scope="all" aria-pressed="${comparisonScope === 'all'}">${esc(t('allTime'))}</button>
+        <button type="button" data-compare-scope="all" aria-pressed="${comparisonScope === 'all'}">${esc(chosenPeriod === '' ? t('allTime') : t('periodStats'))}</button>
         <button type="button" data-compare-scope="recent" aria-pressed="${comparisonScope === 'recent'}">${esc(t('recentFive'))}</button>
       </div>
       ${comparisonScope === 'recent' ? `<p class="compare-scope-caption">${esc(t('recentFiveEach'))}</p>` : ''}
       <div class="compareTable">
         ${metric('matches')}
         ${metric('goals')}
+        ${metric('assists')}
+        ${metric('contributions')}
+        ${metric('apm','apm',fmt2)}
+        ${metric('cpm','cpm',fmt2)}
         ${metric('wins')}
         ${metric('winPct', 'winPct', fmtPct)}
         ${metric('gpm', 'gpm', fmt2)}
@@ -5236,6 +5357,7 @@ function sorter(
   const key =
     (
       {
+        assists:'assists', contributions:'contributions', apm:'apm', cpm:'cpm',
         winPct:
           "winPct",
 

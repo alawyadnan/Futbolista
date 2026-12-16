@@ -1,13 +1,13 @@
-import { translate, countText } from './i18n.js?v=500428';
-import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500428';
-import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500428';
+import { translate, countText } from './i18n.js?v=500429';
+import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500429';
+import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500429';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const percentage = (value, total) => total > 0 ? Math.min(100, Math.max(0, value / total * 100)) : 0;
 
 export const TABLE_VIEWS = Object.freeze({
   results: ['matches', 'wins', 'winPct'],
-  attack: ['matches', 'goals', 'gpm'],
+  attack: ['matches', 'goals', 'assists', 'contributions', 'gpm', 'apm', 'cpm'],
   awards: ['votingPoints', 'motmAwards', 'monthAwards']
 });
 

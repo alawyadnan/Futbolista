@@ -1,4 +1,4 @@
-import { nativeLinkRoute, shareWasCancelled } from './platform-utils.js?v=500428';
+import { nativeLinkRoute, shareWasCancelled } from './platform-utils.js?v=500429';
 
 export function isNativeApp() {
   return globalThis.Capacitor?.isNativePlatform?.() === true;
@@ -8,6 +8,13 @@ let bridgePromise;
 const nativeBridge = () => bridgePromise ||= import('./native/bridge.js');
 
 // Web users never download native packages or receive a native permission prompt.
+export async function shareNativeCard(png) {
+  if (!isNativeApp()) return false;
+  try { await (await nativeBridge()).shareCard(png); }
+  catch (error) { if (!shareWasCancelled(error)) throw error; }
+  return true;
+}
+
 export async function shareNativeContent(payload) {
   if (!isNativeApp()) return false;
   try { await (await nativeBridge()).shareContent(payload); }

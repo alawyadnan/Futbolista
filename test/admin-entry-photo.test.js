@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {isGoalAddition, goalAdditionSide, isOwnGoal, normalizeSide, normalizeResult} from '../data-engine.js';
+import {assistSlots, matchKeyOf, buildDataModel, isGoalAddition, goalAdditionSide, isOwnGoal, normalizeSide, normalizeResult} from '../data-engine.js';
 
 // Actual handlers with inert local adapters: never connect to Firebase, create
 // accounts, select production images or modify any real match entry.
@@ -14,7 +14,8 @@ function harness({admin = true, entry = {}, siblings = []} = {}) {
   const nodes = new Map(Object.entries(values).map(([key,value]) => [key,{value}]));
   const writes = [], notices = [];
   const ctx = {
-    attachSlots(){}, isAdmin:admin, linkedPlayerId:null, editingEntryId:'entry', deletingEntryId:'',
+    assistSlots,matchKeyOf,model:buildDataModel([{id:'a'},{id:'b'}],[record,...siblings]),
+    isAdmin:admin, linkedPlayerId:null, editingEntryId:'entry', deletingEntryId:'',
     rawLogs:[record,...siblings], rawPlayers:[{id:'a', name:'Ali'},{id:'b', name:'Bader'}],
     players:[{id:'a',name:'Ali'},{id:'b',name:'Bader'}], db:{},
     $:id=>nodes.get(id), t:key=>key, notify:(...args)=>notices.push(args),
@@ -26,7 +27,7 @@ function harness({admin = true, entry = {}, siblings = []} = {}) {
     setButtonBusy(){}, closeModal(){}, console:{error(){}},
     URL:{createObjectURL(){throw Error('Invalid files must be rejected first');}},
   };
-  runInNewContext(handlers,ctx);
+  runInNewContext(app.slice(app.indexOf('function readSlots('),app.indexOf('let teamBusy'))+handlers,ctx);
   return {ctx, nodes, writes, notices, save:()=>ctx.saveEntryEdit({preventDefault(){}})};
 }
 
@@ -52,6 +53,17 @@ test('photo input rejects unsupported files and oversize images without database
 test('non-administrators cannot submit entry edits', async () => {
   const h = harness({admin:false}); await h.save();
   assert.equal(h.writes.length,0);
+});
+
+test('real edit handler corrects, clears and rejects invalid assists before writing',async()=>{
+  const teammate={id:'peer',playerId:'b',date:'2026-10-01',side:'A',result:'win'};
+  for(const [ids,expected] of [[['b','','b'],['b',null,'b']],[[],[]],[['a'],null],[['missing'],null]]){
+    const h=harness({entry:{assistIds:['b']},siblings:[teammate]});
+    h.nodes.set('editAssists',{querySelectorAll:()=>ids.map(value=>({value}))});
+    await h.save();
+    if(expected) assert.deepEqual([...h.writes[0].payload.assistIds],expected);
+    else assert.equal(h.writes.length,0);
+  }
 });
 
 test('entry edits reject negative, fractional, excessive and nonnumeric goals', async () => {

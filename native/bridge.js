@@ -20,6 +20,13 @@ export async function connect({ onResume, onURL, notificationIntro }) {
   await installPushControls(Push, {onURL, notificationIntro, app:App}).catch(() => {});
 }
 
+export async function shareCard(png) {
+  const path = 'Futbolista.png';
+  const file = await Filesystem.writeFile({path,data:png.split(',')[1],directory:Directory.Cache});
+  try { await Share.share({title:'Futbolista',files:[file.uri]}); }
+  finally { await Filesystem.deleteFile({path,directory:Directory.Cache}).catch(() => {}); }
+}
+
 export async function shareJSON(json, filename) {
   if (!/^ftbll_backup_\d{4}-\d{2}-\d{2}\.json$/.test(filename)) throw new Error('Invalid backup filename');
   // Only a user-triggered export reaches this function. The backup stays in the

@@ -19,10 +19,10 @@ export function filterRankingRows(rows, query = "", preserveRanks = true) {
 
 // Display the selected statistic, never a new score or ranking calculation.
 export function buildRankingMetric(row, sortBy) {
-  const fields = {form:'formPoints',winPct:'winPct',goals:'goals',gpm:'gpm',wins:'wins',matches:'matches',curStreak:'curStreak',bestStreak:'bestStreak',votingPoints:'votingPoints',motmAwards:'motmAwards',monthAwards:'monthAwards'};
+  const fields = {assists:'assists',contributions:'contributions',apm:'apm',cpm:'cpm',form:'formPoints',winPct:'winPct',goals:'goals',gpm:'gpm',wins:'wins',matches:'matches',curStreak:'curStreak',bestStreak:'bestStreak',votingPoints:'votingPoints',motmAwards:'motmAwards',monthAwards:'monthAwards'};
   const key = Object.prototype.hasOwnProperty.call(fields,sortBy) ? sortBy : 'form';
   const number = Number(row[fields[key]]) || 0;
-  const value = key === 'winPct' ? `${Math.round(number * 100)}%` : key === 'gpm' ? number.toFixed(2) : key === 'form' && !Number.isInteger(number) ? number.toFixed(1) : String(number);
+  const value = key === 'winPct' ? `${Math.round(number * 100)}%` : ['gpm','apm','cpm'].includes(key) ? number.toFixed(2) : key === 'form' && !Number.isInteger(number) ? number.toFixed(1) : String(number);
   const labelKey = {curStreak:'currentStreak',bestStreak:'bestWinStreak'}[key] || key;
   return {key,labelKey,value};
 }

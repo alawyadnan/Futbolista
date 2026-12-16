@@ -143,7 +143,7 @@ function saveHarness({admin=true,failAfterCommit=false}={}){
   const nodes=Object.fromEntries(Object.entries({extraGoalMatch:date,extraGoalPlayer:'a',extraGoalCount:'1',extraGoalSide:'B',extraGoalType:'normal'}).map(([id,value])=>[id,{value}]));
   const code=source.slice(source.indexOf('async function addGoalsSafely('),source.indexOf('/* =========================================================\n   FIREBASE ERROR'));
   const save=runInNewContext('let addGoalsBusy=false,goalAdditionRequest=null;\n'+code+'\naddGoalsSafely',{
-    $:id=>nodes[id],isAdmin:admin,isDataReady:()=>true,model,rawLogs:[original],prepareGoalAddition,validateGoalAdditionSave,
+    attachSlots(){},refreshSlots(){},$:id=>nodes[id],isAdmin:admin,isDataReady:()=>true,model,rawLogs:[original],prepareGoalAddition,validateGoalAdditionSave,
     db:{},logsRef:{},doc:(_ref,id)=>id||`extra-${++sequence}`,updateGoalAdditionState(){},notify:(message)=>notices.push(message),t:k=>k,console:{error(){}},
     async runTransaction(_db,callback){attempts++;await callback({get:async ref=>({exists:()=>storage.has(ref),data:()=>storage.get(ref)}),set(ref,value){writes++;storage.set(ref,value);}});if(failAfterCommit&&attempts===1)throw new Error('uncertain response');}
   });

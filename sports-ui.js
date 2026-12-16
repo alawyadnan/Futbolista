@@ -1,8 +1,8 @@
-import { translate } from './i18n.js?v=500428';
-import { buildPlayerAvatar, buildRankingMetric } from './ux-utils.js?v=500428';
+import { translate } from './i18n.js?v=500429';
+import { buildPlayerAvatar, buildRankingMetric } from './ux-utils.js?v=500429';
 
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const metricFields = {form:'formPoints', winPct:'winPct', goals:'goals', gpm:'gpm', wins:'wins', matches:'matches', curStreak:'curStreak', bestStreak:'bestStreak', votingPoints:'votingPoints', motmAwards:'motmAwards', monthAwards:'monthAwards'};
+const metricFields = {assists:'assists',contributions:'contributions',apm:'apm',cpm:'cpm',form:'formPoints', winPct:'winPct', goals:'goals', gpm:'gpm', wins:'wins', matches:'matches', curStreak:'curStreak', bestStreak:'bestStreak', votingPoints:'votingPoints', motmAwards:'motmAwards', monthAwards:'monthAwards'};
 
 // Keep the authoritative ranking and its competition ranks. Never manufacture
 // a winner from a zero total or drop earned award ties at the podium boundary.

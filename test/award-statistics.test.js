@@ -104,7 +104,7 @@ function appRanking(complete=true,error=false) {
   const byPlayer=buildAwardStatistics(m,summarize(archive()),'2026-09');
   const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
   return runInNewContext(source.slice(source.indexOf('function rankingRows('),source.indexOf('function rankingStatus('))+'\nrankingRows;',{
-    communityEnabled:true,AWARD_SORT_KEYS,rankAwardRows,players,model:m,highlights:{getStatistics:()=>({byPlayer,complete,error})},
+    communityEnabled:true,AWARD_SORT_KEYS,rankAwardRows,players,model:m,seasonScope:()=>m,highlights:{getStatistics:()=>({byPlayer,complete,error})},
     sorter:()=>((a,b)=>b.wins-a.wins),emptyStats:()=>({})
   });
 }

@@ -1,3 +1,5 @@
+import { attackStats } from './data-engine.js?v=500429';
+
 function playerParticipations(model, playerId) {
   return model?.byPlayer?.get(String(playerId ?? "").trim()) || [];
 }
@@ -43,7 +45,7 @@ export function computeComparisonWindow(model, playerId, scope = "all") {
     current = part.result === "win" ? current + 1 : 0;
     best = Math.max(best, current);
   }
-  return { ...summarizeWindow(parts), current, best };
+  return { ...summarizeWindow(parts), ...attackStats(parts), current, best };
 }
 
 // Shared appearances, not adjacent dates or raw log rows. Keep each player's

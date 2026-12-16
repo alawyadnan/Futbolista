@@ -104,7 +104,7 @@ function matchScorers(parts, side) {
     const assigned = part.side === side;
     const normalGoals = (assigned ? part.normalGoals - extras.A.normalGoals - extras.B.normalGoals : 0) + extras[side].normalGoals;
     const ownGoals = (assigned ? part.ownGoals - extras.A.ownGoals - extras.B.ownGoals : 0) + extras[side].ownGoals;
-    return assigned || normalGoals || ownGoals ? [{ ...part, normalGoals, ownGoals, goalsOnly: !assigned }] : [];
+    return assigned || normalGoals || ownGoals ? [{ ...part, normalGoals, ownGoals, assistedBy:part.assistedBy?.filter(a=>a.side===side), goalsOnly: !assigned }] : [];
   });
 }
 
@@ -280,8 +280,14 @@ export function buildDataModel(players = [], rawLogs = []) {
     .filter(player => (stats[String(player.id)]?.matches || 0) >= minEligibleMatches)
     .map(player => String(player.id)));
 
+  // Later seasons must not move the old all-history eligibility threshold.
+  const legacyMatches = [...matchSummaries.values()].filter(m=>m.date < '2027-01-01');
+  const legacyMinimum = Math.max(1,Math.floor(legacyMatches.length / 2));
+  const legacyEligible = legacyMatches.length === totalMatches ? eligibleIds : new Set(
+    [...byPlayer].filter(([id,parts])=>stats[id] && parts.filter(p=>p.date < '2027-01-01').length >= legacyMinimum).map(([id])=>id)
+  );
   return {
-    participations, byPlayer, byMatch, matchSummaries,
+    legacyEligible, participations, byPlayer, byMatch, matchSummaries,
     playerById: new Map(players.map(player => [String(player.id), player])),
     stats, forms, participationsByMonth, totalMatches, minEligibleMatches, eligibleIds
   };
@@ -325,10 +331,21 @@ export function computeHeadToHead(model, playerAId, playerBId) {
   return result;
 }
 
+// Filter by canonical match key so additional goals never become independent games.
+export function periodModel(model, logs, period) {
+  if (!period) return model;
+  if (!/^\d{4}(-(?:0[1-9]|1[0-2]))?$/.test(period)) throw Error('invalidPeriod');
+  const keys = new Set([...model.matchSummaries.values()].filter(m=>m.date.startsWith(period)).map(m=>m.matchKey));
+  return buildDataModel([...model.playerById.values()], logs.filter(log=>keys.has(matchKeyOf(log))));
+}
+
 export function calculateMonthScores(model, monthKey, nameForPlayer = id => id) {
   const rows = new Map();
-  for (const part of model.participationsByMonth?.get(monthKey) || []) {
-    if (!model.eligibleIds.has(part.playerId)) continue;
+  const parts = model.participationsByMonth?.get(monthKey) || [];
+  const modern = monthKey >= '2027-01';
+  const minimum = Math.ceil(new Set(parts.map(p=>p.matchKey)).size / 2);
+  for (const part of parts) {
+    if (!modern && !(model.legacyEligible || model.eligibleIds).has(part.playerId)) continue;
     if (!rows.has(part.playerId)) {
       rows.set(part.playerId, { playerId: part.playerId, name: nameForPlayer(part.playerId), matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, rawScore: 0, score: 0 });
     }
@@ -337,6 +354,10 @@ export function calculateMonthScores(model, monthKey, nameForPlayer = id => id) 
     row.matches += 1;
     row.goals += part.normalGoals;
     row.rawScore += 0.5 + part.normalGoals * 0.1;
+    if (modern) {
+      row.assists = (row.assists || 0) + (part.assists || 0);
+      row.rawScore += (part.assists || 0) * 0.1;
+    }
     if (part.result === "win") { row.wins += 1; row.rawScore += 1; }
     else if (part.result === "draw") { row.draws += 1; row.rawScore += 0.5; }
     else { row.losses += 1; row.rawScore -= 0.5; }
@@ -348,6 +369,7 @@ export function calculateMonthScores(model, monthKey, nameForPlayer = id => id) 
     }
   }
   return [...rows.values()]
+    .filter(row => !modern || row.matches >= minimum)
     .map(row => ({ ...row, score: Math.min(10, Math.round((row.rawScore + Number.EPSILON) * 10) / 10) }))
     .sort((a, b) => b.score - a.score || b.matches - a.matches || b.wins - a.wins || b.goals - a.goals || a.name.localeCompare(b.name));
 }

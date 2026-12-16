@@ -1,113 +1,113 @@
 {
-  "release": "500427",
+  "release": "500429",
   "firebaseSDK": "10.12.2",
   "appId": "live.ftbll.futbolista",
   "remoteJavaScript": false,
   "outputs": [
     {
       "path": "www/app.bundle.js",
-      "bytes": 658501,
+      "bytes": 678670,
       "imports": [
         {
-          "path": "www/chunks/bridge-AJFVA55U.js",
+          "path": "www/chunks/bridge-SKQJBI3G.js",
           "kind": "dynamic-import"
         }
       ]
     },
     {
-      "path": "www/chunks/web-4J2AW4DS.js",
+      "path": "www/chunks/web-DPOINJOV.js",
       "bytes": 845,
       "imports": [
         {
-          "path": "www/chunks/chunk-UJCNF5WP.js",
+          "path": "www/chunks/chunk-WTMMOW2I.js",
           "kind": "import-statement"
         }
       ]
     },
     {
-      "path": "www/chunks/web-SVHEUZDQ.js",
+      "path": "www/chunks/web-K3FLXGFU.js",
       "bytes": 366,
       "imports": [
         {
-          "path": "www/chunks/chunk-UJCNF5WP.js",
+          "path": "www/chunks/chunk-WTMMOW2I.js",
           "kind": "import-statement"
         }
       ]
     },
     {
-      "path": "www/chunks/web-XRWIEWI7.js",
+      "path": "www/chunks/web-3Y6QB7X3.js",
       "bytes": 928,
       "imports": [
         {
-          "path": "www/chunks/chunk-E2NU2U6K.js",
+          "path": "www/chunks/chunk-VY4OFQGE.js",
           "kind": "import-statement"
         },
         {
-          "path": "www/chunks/chunk-UJCNF5WP.js",
+          "path": "www/chunks/chunk-WTMMOW2I.js",
           "kind": "import-statement"
         }
       ]
     },
     {
-      "path": "www/chunks/web-WGXDC3BB.js",
+      "path": "www/chunks/web-4TWK6XFH.js",
       "bytes": 8560,
       "imports": [
         {
-          "path": "www/chunks/chunk-HHC5UFBA.js",
+          "path": "www/chunks/chunk-AUWU5ILF.js",
           "kind": "import-statement"
         },
         {
-          "path": "www/chunks/chunk-UJCNF5WP.js",
+          "path": "www/chunks/chunk-WTMMOW2I.js",
           "kind": "import-statement"
         }
       ]
     },
     {
-      "path": "www/chunks/bridge-AJFVA55U.js",
-      "bytes": 12893,
+      "path": "www/chunks/bridge-SKQJBI3G.js",
+      "bytes": 13146,
       "imports": [
         {
-          "path": "www/chunks/chunk-E2NU2U6K.js",
+          "path": "www/chunks/chunk-VY4OFQGE.js",
           "kind": "import-statement"
         },
         {
-          "path": "www/chunks/chunk-HHC5UFBA.js",
+          "path": "www/chunks/chunk-AUWU5ILF.js",
           "kind": "import-statement"
         },
         {
-          "path": "www/chunks/chunk-UJCNF5WP.js",
+          "path": "www/chunks/chunk-WTMMOW2I.js",
           "kind": "import-statement"
         },
         {
-          "path": "www/chunks/web-4J2AW4DS.js",
+          "path": "www/chunks/web-DPOINJOV.js",
           "kind": "dynamic-import"
         },
         {
-          "path": "www/chunks/web-SVHEUZDQ.js",
+          "path": "www/chunks/web-K3FLXGFU.js",
           "kind": "dynamic-import"
         },
         {
-          "path": "www/chunks/web-XRWIEWI7.js",
+          "path": "www/chunks/web-3Y6QB7X3.js",
           "kind": "dynamic-import"
         },
         {
-          "path": "www/chunks/web-WGXDC3BB.js",
+          "path": "www/chunks/web-4TWK6XFH.js",
           "kind": "dynamic-import"
         }
       ]
     },
     {
-      "path": "www/chunks/chunk-E2NU2U6K.js",
+      "path": "www/chunks/chunk-VY4OFQGE.js",
       "bytes": 193,
       "imports": []
     },
     {
-      "path": "www/chunks/chunk-HHC5UFBA.js",
+      "path": "www/chunks/chunk-AUWU5ILF.js",
       "bytes": 359,
       "imports": []
     },
     {
-      "path": "www/chunks/chunk-UJCNF5WP.js",
+      "path": "www/chunks/chunk-WTMMOW2I.js",
       "bytes": 8172,
       "imports": []
     }
