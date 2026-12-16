@@ -3,7 +3,10 @@
 set -eu
 number="${1:?build number required}"
 [[ "$number" =~ ^[1-9][0-9]*$ ]]
-archive="$PWD/.firebase/Staging$number.xcarchive"
+# Keep file-provider Finder metadata out of the signed product.
+scratch=$(mktemp -d /private/tmp/futbolista-internal.XXXXXXXX)
+archive="$scratch/Staging$number.xcarchive"
+ditto --norsrc --noextattr --noqtn "$PWD/.firebase/Staging$number.xcarchive" "$archive"
 source="$PWD/.firebase/staging-$number/native/ios/App/App"
 app="$archive/Products/Applications/App.app"
 options="$PWD/.firebase/Internal$number.plist"
