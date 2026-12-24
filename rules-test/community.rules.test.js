@@ -333,3 +333,18 @@ test('ballot can be reordered before closing while retaining original submittedA
 test('votes cannot be submitted before opening or at/after 24-hour deadline',async()=>{await seedLink();await seedSession('future',-60000);await seedSession('closed',24*60*60*1000);for(const id of ['future','closed'])await assertFails(setDoc(doc(dbFor('alice'),'sessionVotes',id,'ballots','alice'),ballotData()));});
 test('closed ballots immutable for owners AND admin, but public can verify final totals',async()=>{await seedLink();await seedSession('closed',25*60*60*1000);await seed(db=>setDoc(doc(db,'sessionVotes','closed','ballots','alice'),ballotData()));const ref=doc(dbFor('alice'),'sessionVotes','closed','ballots','alice');await assertFails(updateDoc(ref,{firstPlayerId:'c',secondPlayerId:'b',updatedAt:serverTimestamp()}));await assertFails(deleteDoc(doc(adminDb(),'sessionVotes','closed','ballots','alice')));await assertSucceeds(getDocs(collection(guestDb(),'sessionVotes','closed','ballots')));});
 test('live ballots/totals hidden from public, other users AND admin; own ballot readable',async()=>{await seedSession();await seedLink();await setDoc(doc(dbFor('alice'),'sessionVotes','open','ballots','alice'),ballotData());await assertSucceeds(getDoc(doc(dbFor('alice'),'sessionVotes','open','ballots','alice')));for(const db of [guestDb(),dbFor('bob'),adminDb(),dbFor('alice')])await assertFails(getDocs(collection(db,'sessionVotes','open','ballots')));await assertFails(getDoc(doc(adminDb(),'sessionVotes','open','ballots','alice')));});
+test('only the administrator can hide or unhide a player, and hidden must be boolean',async()=>{
+  const ref=doc(adminDb(),'players','a');
+  await assertSucceeds(updateDoc(ref,{hidden:true}));
+  assert.equal((await getDoc(doc(guestDb(),'players','a'))).data().hidden,true);
+  await assertSucceeds(updateDoc(ref,{hidden:deleteField()}));
+  assert.equal(Object.hasOwn((await getDoc(ref)).data(),'hidden'),false);
+  await assertFails(updateDoc(ref,{hidden:'yes'}));
+  await assertFails(updateDoc(ref,{hidden:1}));
+  await assertFails(setDoc(doc(adminDb(),'players','new'),{name:'New',hidden:'yes'}));
+  for(const db of [guestDb(),dbFor('alice'),dbFor('bob')]) await assertFails(updateDoc(doc(db,'players','a'),{hidden:true}));
+  await seedLink('alice','a');
+  await assertFails(updateDoc(doc(dbFor('alice'),'players','a'),{hidden:true}));
+  await assertFails(updateDoc(doc(dbFor('alice'),'players','a'),{hidden:true,photo:'data:image/jpeg;base64,QUJDRA=='}));
+  await assertFails(setDoc(doc(dbFor('alice'),'players','new'),{name:'New',hidden:true}));
+});

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "futbolista-cache-";
-const CACHE = `${CACHE_PREFIX}v500429`;
+const CACHE = `${CACHE_PREFIX}v500430`;
 
 const ASSETS = [
   "./",
@@ -7,31 +7,31 @@ const ASSETS = [
   "./privacy.html",
   "./support.html",
   "./policy.css",
-  "./styles.css?v=500429",
-  "./app.js?v=500429",
-  "./data-engine.js?v=500429",
-  "./i18n.js?v=500429",
-  "./ux-utils.js?v=500429",
-  "./platform.js?v=500429",
-  "./platform-utils.js?v=500429",
-  "./connectivity.js?v=500429",
-  "./insights-engine.js?v=500429",
-  "./detail-ui.js?v=500429",
-  "./sports-ui.js?v=500429",
-  "./personalization.js?v=500429",
-  "./community-config.js?v=500429",
-  "./community-engine.js?v=500429",
-  "./community.js?v=500429",
-  "./account-ux.js?v=500429",
-  "./highlights.js?v=500429",
-  "./award-statistics.js?v=500429",
-  "./highlights-engine.js?v=500429",
-  "./icon.svg?v=500429",
-  "./icon-192.png?v=500429",
-  "./icon-512.png?v=500429",
-  "./icon-maskable-512.png?v=500429",
-  "./apple-touch-icon.png?v=500429",
-  "./manifest.json?v=500429"
+  "./styles.css?v=500430",
+  "./app.js?v=500430",
+  "./data-engine.js?v=500430",
+  "./i18n.js?v=500430",
+  "./ux-utils.js?v=500430",
+  "./platform.js?v=500430",
+  "./platform-utils.js?v=500430",
+  "./connectivity.js?v=500430",
+  "./insights-engine.js?v=500430",
+  "./detail-ui.js?v=500430",
+  "./sports-ui.js?v=500430",
+  "./personalization.js?v=500430",
+  "./community-config.js?v=500430",
+  "./community-engine.js?v=500430",
+  "./community.js?v=500430",
+  "./account-ux.js?v=500430",
+  "./highlights.js?v=500430",
+  "./award-statistics.js?v=500430",
+  "./highlights-engine.js?v=500430",
+  "./icon.svg?v=500430",
+  "./icon-192.png?v=500430",
+  "./icon-512.png?v=500430",
+  "./icon-maskable-512.png?v=500430",
+  "./apple-touch-icon.png?v=500430",
+  "./manifest.json?v=500430"
 ];
 
 self.addEventListener("install", event => {

@@ -29,21 +29,21 @@ import {
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
   periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500429";
+} from "./data-engine.js?v=500430";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500429";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500429";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500429';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500429";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500429";
-import { resolvePublicPlayers } from "./community-engine.js?v=500429";
-import { createCommunity } from "./community.js?v=500429";
-import { createHighlights } from "./highlights.js?v=500429";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500429";
-import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500429";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500429";
-import { observeConnectivity } from "./connectivity.js?v=500429";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500429';
+import { countText, directionFor, translate } from "./i18n.js?v=500430";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500430";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500430';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500430";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500430";
+import { resolvePublicPlayers } from "./community-engine.js?v=500430";
+import { createCommunity } from "./community.js?v=500430";
+import { createHighlights } from "./highlights.js?v=500430";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500430";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500430";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500430";
+import { observeConnectivity } from "./connectivity.js?v=500430";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500430';
 
 import {
   appRouteFor,
@@ -69,7 +69,7 @@ import {
   parseAppRoute,
   playerNameKey,
   selectDisplayMonth
-} from "./ux-utils.js?v=500429";
+} from "./ux-utils.js?v=500430";
 
 
 /* =========================================================
@@ -189,6 +189,7 @@ try { pinnedPlayerId = readPinnedPlayer(localStorage); } catch {}
 
 let playerDirectoryScrollY = 0;
 let playerDirectoryScope = "all";
+let showHiddenPlayers = false;
 const directoryComparison = { active:false, ids:[] };
 
 let profileReturnScreen = "playerstats";
@@ -711,6 +712,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (setPhoto) openPhotoPicker(setPhoto.getAttribute("data-player-photo"));
     const clearPhoto = event.target.closest?.("[data-player-photo-remove]");
     if (clearPhoto) removePhotoFlow(clearPhoto.getAttribute("data-player-photo-remove"));
+    const hidePlayerButton = event.target.closest?.("[data-player-hide]");
+    if (hidePlayerButton) hidePlayerFlow(hidePlayerButton.getAttribute("data-player-hide"));
+    const unhidePlayerButton = event.target.closest?.("[data-player-unhide]");
+    if (unhidePlayerButton) unhidePlayerFlow(unhidePlayerButton.getAttribute("data-player-unhide"));
     const match = event.target.closest?.("[data-open-match]");
     if (match) openHistoryMatch(match.getAttribute("data-open-match"));
     const performance = event.target.closest?.('[data-player-performance]');
@@ -944,6 +949,11 @@ document.addEventListener("DOMContentLoaded", () => {
   $("btnLanguage")?.addEventListener("click", toggleLanguage);
   $("btnExportTop")?.addEventListener("click", window.__exportNow);
   $("btnAddPlayer")?.addEventListener("click", addPlayerSafely);
+  $("btnHiddenPlayers")?.addEventListener("click", () => {
+    showHiddenPlayers = !showHiddenPlayers;
+    renderPlayersAdmin();
+    $("btnHiddenPlayers")?.focus({ preventScroll: true });
+  });
   for (const [mode, fields] of Object.entries({
     log:['logGoals','logSide','logGoalType','logDate','logPlayer'],
     extra:['extraGoalCount','extraGoalSide','extraGoalType','extraGoalMatch','extraGoalPlayer'],
@@ -1077,7 +1087,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500429").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500430").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -1245,7 +1255,7 @@ function renderTeamRoster() {
   }]));
   const taken = new Set((model.byMatch.get(date) || []).map(p=>p.playerId));
   box.innerHTML = '<p class="subnote">'+esc(t('teamPick'))+'</p>' +
-    players.filter(p=>!taken.has(String(p.id))).map(p=>{
+    players.filter(p=>p.hidden !== true && !taken.has(String(p.id))).map(p=>{
       const draft = drafts.get(String(p.id));
       return '<div class="team-row" data-team-player="'+esc(p.id)+'"><label><input type="checkbox" '+(draft?.checked?'checked':'')+'>'+esc(p.name)+'</label>'+
         '<input class="input" type="number" min="0" max="99" inputmode="numeric" aria-label="'+esc(p.name+' · '+t('goals'))+'" value="'+esc(draft?.goals || '0')+'"><div class="assist-grid"></div></div>';
@@ -2309,7 +2319,9 @@ function renderLogPlayerOptions() {
 
   const sorted =
     players
-      .slice()
+      .filter(
+        p => p.hidden !== true
+      )
       .sort(
         (
           a,
@@ -4457,40 +4469,21 @@ function renderPlayersAdmin() {
   }
 
 
+  const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""));
+  const visiblePlayers = players.filter(p => p.hidden !== true).slice().sort(byName);
+  const hiddenPlayers = players.filter(p => p.hidden === true).slice().sort(byName);
+  const statsFor = p => model.stats[String(p.id)] || emptyStats();
+  const statsLine = s =>
+    `${esc(t("matches"))} <b>${s.matches}</b> · ${esc(t("wins"))} <b>${s.wins}</b> · ${esc(t("goals"))} <b>${s.goals}</b> · ${esc(t("winPct"))} <b>${fmtPct(s.winPct)}</b>`;
+
+
   const html =
-    players
-
-      .slice()
-
-      .sort(
-        (
-          a,
-          b
-        ) =>
-
-          String(
-            a.name || ""
-          )
-          .localeCompare(
-            String(
-              b.name || ""
-            )
-          )
-
-      )
+    visiblePlayers
 
       .map(
         p => {
 
-          const s =
-            model.stats[
-              String(
-                p.id
-              )
-            ]
-            ||
-            emptyStats();
-
+          const s = statsFor(p);
 
           return `
 
@@ -4498,27 +4491,11 @@ function renderPlayersAdmin() {
 
               <div>
 
-                <div class="name admin-player-name"><span class="admin-player-avatar" data-player-photo-preview="${esc(p.id)}" aria-hidden="true">${esc(buildPlayerAvatar(p.name).initials)}</span><span>${esc(p.name || "")}</span></div>
+                <div class="name admin-player-name"><span class="admin-player-avatar" data-player-photo-preview="${esc(p.id)}" aria-hidden="true">${esc(buildPlayerAvatar(p.name).initials)}</span><span><bdi dir="auto">${esc(p.name || "")}</bdi></span></div>
 
                 <div class="meta">
 
-                  ${esc(t("matches"))}
-                  <b>${s.matches}</b>
-
-                  ·
-
-                  ${esc(t("wins"))}
-                  <b>${s.wins}</b>
-
-                  ·
-
-                  ${esc(t("goals"))}
-                  <b>${s.goals}</b>
-
-                  ·
-
-                  ${esc(t("winPct"))}
-                  <b>${fmtPct(s.winPct)}</b>
+                  ${statsLine(s)}
 
                   ·
 
@@ -4540,6 +4517,7 @@ function renderPlayersAdmin() {
                 <div class="entry-actions admin-player-actions">
                   <button type="button" class="btn btn-quiet btn-compact" data-player-photo="${esc(p.id)}">${esc(t(p.photo ? 'changePhoto' : 'setPhoto'))}</button>
                   ${p.photo ? `<button type="button" class="btn btn-quiet btn-compact" data-player-photo-remove="${esc(p.id)}">${esc(t('removePhoto'))}</button>` : ''}
+                  <button type="button" class="btn btn-quiet btn-compact btn-hide-player" data-player-hide="${esc(p.id)}">${esc(t('hidePlayer'))}</button>
                 </div>
 
               </div>
@@ -4555,6 +4533,35 @@ function renderPlayersAdmin() {
 
   box.innerHTML =
     html || emptyState("◉", t("noPlayers"), t("addFirstPlayer"));
+
+
+  const toggle = $("btnHiddenPlayers");
+  if (toggle) {
+    toggle.setAttribute("aria-pressed", String(showHiddenPlayers));
+    toggle.textContent = showHiddenPlayers
+      ? t("hideHiddenPlayers")
+      : `${t("showHiddenPlayers")} (${hiddenPlayers.length})`;
+  }
+  const panel = $("hiddenPlayersPanel");
+  if (panel) panel.hidden = !showHiddenPlayers;
+  const hiddenBox = $("hiddenPlayersList");
+  if (hiddenBox) {
+    hiddenBox.innerHTML = hiddenPlayers.length
+      ? hiddenPlayers.map(p => {
+          const s = statsFor(p);
+          return `
+            <div class="item hidden-player-row">
+              <div>
+                <div class="name admin-player-name"><span class="admin-player-avatar" data-player-photo-preview="${esc(p.id)}" aria-hidden="true">${esc(buildPlayerAvatar(p.name).initials)}</span><span><bdi dir="auto">${esc(p.name || "")}</bdi></span></div>
+                <div class="meta">${statsLine(s)}</div>
+                <div class="entry-actions admin-player-actions">
+                  <button type="button" class="btn btn-primary btn-compact" data-player-unhide="${esc(p.id)}">${esc(t('unhidePlayer'))}</button>
+                </div>
+              </div>
+            </div>`;
+        }).join("")
+      : emptyState("◌", t("noHiddenPlayers"), "");
+  }
 
 }
 
@@ -4824,6 +4831,29 @@ async function removePhotoFlow(playerId) {
   }
 }
 
+/* Reversible visibility. Hidden players keep every match, award and statistic. */
+async function hidePlayerFlow(playerId) {
+  if (!isAdmin || !isDataReady()) return;
+  try {
+    await updateDoc(doc(db, "players", String(playerId)), { hidden: true });
+    notify(t("playerHidden"));
+  } catch (error) {
+    console.error(error);
+    notify(t("hidePlayerFailed"), "error");
+  }
+}
+
+async function unhidePlayerFlow(playerId) {
+  if (!isAdmin || !isDataReady()) return;
+  try {
+    await updateDoc(doc(db, "players", String(playerId)), { hidden: deleteField() });
+    notify(t("playerUnhidden"));
+  } catch (error) {
+    console.error(error);
+    notify(t("hidePlayerFailed"), "error");
+  }
+}
+
 function renderAccountPhoto() {
   const box = $("accountPhoto");
   if (!box) return;
@@ -4861,7 +4891,7 @@ function openEntryEditor(id) {
   const additional = isGoalAddition(entry);
   const playerSelect = $("editPlayer");
   if (playerSelect) {
-    playerSelect.innerHTML = players.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+    playerSelect.innerHTML = players.filter(player => player.hidden !== true || String(player.id) === String(entry.playerId)).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
       .map(player => `<option value="${esc(player.id)}">${esc(player.name || "")}</option>`).join("");
     playerSelect.value = String(entry.playerId || "");
   }

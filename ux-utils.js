@@ -79,7 +79,8 @@ export function buildPlayerDirectory(players = [], model = {}, query = "", sortB
     isValidISODate(match.date) && match.date > latest ? match.date : latest, "");
   const attendees = new Set(matches.filter(match => latestDate && match.date === latestDate)
     .flatMap(match => (match.parts || []).map(part => String(part.playerId))));
-  const pool = scope === "latest" ? players.filter(player => attendees.has(String(player.id))) : players;
+  const listed = players.filter(player => player.hidden !== true);
+  const pool = scope === "latest" ? listed.filter(player => attendees.has(String(player.id))) : listed;
   return { rows: filterAndSortPlayers(pool, model.stats, query, sortBy), total: pool.length, latestDate };
 }
 

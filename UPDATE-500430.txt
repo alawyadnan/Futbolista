@@ -1,0 +1,50 @@
+Futbolista 500430 — Premium 2027 redesign and admin player visibility
+2026-12-25. Staging/TestFlight internal build only; production untouched.
+
+Premium visual redesign ("Broadcast")
+- A new append-only styles.css layer: midnight-navy stadium canvas, layered glass
+  cards, broadcast typography (tight display headings, oversized tabular numbers,
+  uppercase micro-labels), emerald accents, gold MOTM hero and a floating nav dock.
+- Refined top bar, buttons, inputs, pills, segmented controls, chips, forms, modals,
+  toasts, empty states, account/settings cards and admin match-entry surfaces.
+- Rebuilt hierarchy for the home dashboard (season tiles, MOTM, voting leaders,
+  in-form, monthly award, metric cards, trends, pinned player), leaderboard podiums,
+  stats table, player directory, player profile (hero, tabs, stat tiles, records,
+  comparisons), match history and match cards, season/awards/voting panels.
+- Restrained entrance motion with full prefers-reduced-motion support.
+- Preserves RTL, English/Arabic copy, brand green, all existing functionality and
+  the project's append-only CSS / tested-renderer rules. No markup, data or
+  behaviour changes in this pass.
+- Verified at a true 390px iPhone viewport: 0px horizontal overflow on dashboard,
+  leaderboard, player directory, stats table, match history, player profile;
+  Arabic RTL directory renders correctly.
+
+Hide / Unhide players (administrator only)
+- New optional players.hidden boolean. Existing players stay visible by default.
+- "Hide" action on every player in Manage players; "Show hidden (N)" admin filter
+  reveals hidden players with an "Unhide" button and their recorded totals.
+- Hidden players are removed from the default Players directory (all-time and
+  latest-session scopes), the new match entry player list, the quick team squad
+  roster, and new-entry selection; editing an existing entry of a hidden player
+  keeps that player selectable.
+- Historical matches, goals, assists, awards, rankings, statistics, profiles in
+  match history, and account links are unchanged. Visibility is reversible and
+  synced through Firestore across devices.
+- firestore.rules: administrator-only visibility updates with a boolean type
+  check; linked owners still may update only their own photo field.
+- English + Arabic strings added (hidePlayer, unhidePlayer, showHiddenPlayers,
+  hideHiddenPlayers, hiddenPlayers, hiddenPlayersLead, noHiddenPlayers,
+  playerHidden, playerUnhidden, hidePlayerFailed).
+- New no-write tests in test/player-visibility.test.js; new emulator rules test
+  for admin-only hide/unhide in rules-test/community.rules.test.js.
+
+Validation
+- Web: node --test test/*.test.js — 378 passing (373 existing + 5 visibility).
+- Native: node --test native/test/*.test.mjs — 22 passing.
+- native build (esbuild) succeeds; cap copy ios; check.mjs source + 18 packaged
+  assets match; release markers updated to 500430 across index/app/manifest/sw.
+
+Requirements before use
+- Hide/unhide works under the existing admin write rule; deploy the updated
+  firestore.rules to enable the explicit boolean validation.
+- Staging build only; production and App Review untouched.

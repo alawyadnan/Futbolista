@@ -201,7 +201,11 @@ const messages = {
     saveChanges: "Save changes", deleteEntryTitle: "Delete match entry", deleteEntryLead: "This permanently removes the entry and recalculates statistics. This cannot be undone.",
     confirmDeleteEntry: "Delete entry", entryUpdated: "Entry updated.", entryDeleted: "Entry deleted.",
     entryUpdateFailed: "Could not update the entry. Try again.", entryDeleteFailed: "Could not delete the entry. Try again.",
-    fixedForAddedGoals: "Fixed for added goals."
+    fixedForAddedGoals: "Fixed for added goals.",
+    hidePlayer: "Hide", unhidePlayer: "Unhide", showHiddenPlayers: "Show hidden", hideHiddenPlayers: "Hide hidden",
+    hiddenPlayers: "Hidden players", hiddenPlayersLead: "Hidden players keep their matches, awards and statistics. Unhide to return them to the directory and new selection lists.",
+    noHiddenPlayers: "No hidden players.", playerHidden: "Player hidden. Their history is unchanged.", playerUnhidden: "Player visible again.",
+    hidePlayerFailed: "Could not change player visibility. Try again."
   },
   ar: {
     shareCard:"مشاركة بطاقة الإحصائيات", renamePlayer:"تعديل الاسم", assists:"الصناعات", contributions:"المساهمات التهديفية", apm:"صناعة / مباراة", cpm:"مساهمة / مباراة", noAssist:"بدون صناعة", assistGoal:"صانع الهدف {n}", invalidAssist:"اختر لاعبًا من نفس الفريق لكل صناعة.", backupJSON:"تصدير JSON",
@@ -403,7 +407,11 @@ const messages = {
     saveChanges: "حفظ التعديلات", deleteEntryTitle: "حذف المشاركة", deleteEntryLead: "يؤدي هذا إلى حذف المشاركة نهائيًا وإعادة حساب الإحصاءات. لا يمكن التراجع.",
     confirmDeleteEntry: "حذف المشاركة", entryUpdated: "تم تحديث المشاركة.", entryDeleted: "تم حذف المشاركة.",
     entryUpdateFailed: "تعذّر تحديث المشاركة. حاول مرة أخرى.", entryDeleteFailed: "تعذّر حذف المشاركة. حاول مرة أخرى.",
-    fixedForAddedGoals: "ثابت للأهداف المضافة."
+    fixedForAddedGoals: "ثابت للأهداف المضافة.",
+    hidePlayer: "إخفاء", unhidePlayer: "إظهار", showHiddenPlayers: "عرض المخفيين", hideHiddenPlayers: "إخفاء القائمة",
+    hiddenPlayers: "اللاعبون المخفيون", hiddenPlayersLead: "يحتفظ اللاعبون المخفيون بمبارياتهم وجوائزهم وإحصاءاتهم. أظهرهم مرة أخرى لعودتهم إلى القائمة وقوائم الاختيار الجديدة.",
+    noHiddenPlayers: "لا يوجد لاعبون مخفيون.", playerHidden: "تم إخفاء اللاعب. سجله دون تغيير.", playerUnhidden: "أصبح اللاعب ظاهرًا مرة أخرى.",
+    hidePlayerFailed: "تعذّر تغيير ظهور اللاعب. حاول مرة أخرى."
   }
 };
 

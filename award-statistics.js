@@ -1,4 +1,4 @@
-import { calculateMonthScores } from './data-engine.js?v=500429';
+import { calculateMonthScores } from './data-engine.js?v=500430';
 
 export const AWARD_SORT_KEYS = Object.freeze(['votingPoints', 'motmAwards', 'monthAwards']);
 

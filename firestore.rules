@@ -30,10 +30,16 @@ service cloud.firestore {
     // profile, ballot or account path grants authority over either collection.
     match /players/{playerId} {
       allow read: if true;
-      allow create, delete: if admin();
-      // A linked owner may only set or clear their own avatar photo. Every
-      // football field stays admin-only.
-      allow update: if admin() || (
+      allow create: if admin()
+        && (!request.resource.data.keys().hasAny(['hidden']) || request.resource.data.hidden is bool);
+      allow delete: if admin();
+      // Visibility (`hidden`) is an administrator-only boolean. A linked
+      // owner may only set or clear their own avatar photo; every football
+      // field, including visibility, stays admin-only.
+      allow update: if (
+        admin()
+        && (!request.resource.data.keys().hasAny(['hidden']) || request.resource.data.hidden is bool)
+      ) || (
         ownsPlayer(playerId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
         && (!request.resource.data.keys().hasAny(['photo']) || (
