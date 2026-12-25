@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildPlayerDirectory} from '../ux-utils.js';
-import {buildDataModel} from '../data-engine.js';
+import {buildDataModel,assistProviders,prepareGoalAddition,periodModel,calculateMonthScores} from '../data-engine.js';
+import {runInNewContext} from 'node:vm';
 import {resolvePublicPlayers} from '../community-engine.js';
 import {translate} from '../i18n.js';
 
@@ -15,6 +16,27 @@ const players=[
 const log=(id,playerId,date,matchId,goals=0)=>({id,playerId,date,matchId,goals,side:'A',result:'win'});
 const logs=[log('1','a','2026-09-01','m1',2),log('2','b','2026-09-01','m1',3),log('3','b','2026-09-02','m2',1),log('4','c','2026-09-02','m2',1)];
 const model=buildDataModel(players,logs);
+
+test('new additions and assist choices omit hidden players but keep their recorded slots',()=>{
+  const js=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  const slots=runInNewContext(js.slice(js.indexOf('function slotMarkup('),js.indexOf('function readSlots('))+'\nslotMarkup',
+    {model,assistProviders,t:k=>k,esc:String,playerName:id=>id});
+  assert.throws(()=>prepareGoalAddition(model,logs,{playerId:'b',matchKey:'m1',goals:1,side:'A'}),/additionalNeedsAppearance/);
+  const parts=model.byMatch.get('m1');
+  assert.doesNotMatch(slots(parts,logs[0],['b']),/value="b"/);
+  const historical=slots(parts,logs[0],['b',null],['b',null]);
+  assert.equal(historical.match(/value="b"/g)?.length,1);
+  assert.match(historical,/value="b" selected/);
+});
+
+test('season statistics, eligibility and award scores survive hiding a provider',()=>{
+  const rows=logs.map(r=>r.id==='1'?{...r,assistIds:['b',null]}:r);
+  const scopes=[players,players.map(p=>({...p,hidden:false}))].map(list=>periodModel(buildDataModel(list,rows),rows,'2026'));
+  assert.equal(scopes[0].stats.b.assists,1);
+  assert.deepEqual(scopes[0].stats,scopes[1].stats);
+  assert.deepEqual(scopes[0].eligibleIds,scopes[1].eligibleIds);
+  assert.deepEqual(...scopes.map(s=>calculateMonthScores(s,'2026-09')));
+});
 
 test('hidden players are excluded from the default and latest-session directory',()=>{
   assert.deepEqual(buildPlayerDirectory(players,model).rows.map(p=>p.id).sort(),['a','c','d']);

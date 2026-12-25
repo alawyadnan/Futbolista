@@ -29,21 +29,21 @@ import {
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
   periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500430";
+} from "./data-engine.js?v=500431";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500430";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500430";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500430';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500430";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500430";
-import { resolvePublicPlayers } from "./community-engine.js?v=500430";
-import { createCommunity } from "./community.js?v=500430";
-import { createHighlights } from "./highlights.js?v=500430";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500430";
-import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500430";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500430";
-import { observeConnectivity } from "./connectivity.js?v=500430";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500430';
+import { countText, directionFor, translate } from "./i18n.js?v=500431";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500431";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500431';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500431";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500431";
+import { resolvePublicPlayers } from "./community-engine.js?v=500431";
+import { createCommunity } from "./community.js?v=500431";
+import { createHighlights } from "./highlights.js?v=500431";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500431";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500431";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500431";
+import { observeConnectivity } from "./connectivity.js?v=500431";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500431';
 
 import {
   appRouteFor,
@@ -69,7 +69,7 @@ import {
   parseAppRoute,
   playerNameKey,
   selectDisplayMonth
-} from "./ux-utils.js?v=500430";
+} from "./ux-utils.js?v=500431";
 
 
 /* =========================================================
@@ -1087,7 +1087,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500430").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500431").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -1202,13 +1202,15 @@ async function addPlayerSafely() {
    SAFE MATCH ENTRY
 ========================================================= */
 
-function slotMarkup(parts, log, saved) {
+function slotMarkup(parts, log, saved, original = []) {
   if (log.ownGoal || !Number.isInteger(log.goals) || log.goals < 1 || log.goals > 99) return '';
-  const options = assistProviders(parts, log);
+  const options = assistProviders(parts, log).filter(p =>
+    model.playerById.get(p.playerId)?.hidden !== true || original.includes(p.playerId));
   if (!options.length) return '<p class="subnote">' + esc(t('recordedFirst')) + '</p>';
   return Array.from({length:log.goals}, (_, i) =>
     '<label class="field"><span>' + esc(t('assistGoal',{n:i+1})) + '</span><select class="select" data-assist>' +
-    '<option value="">' + esc(t('noAssist')) + '</option>' + options.map(p =>
+    '<option value="">' + esc(t('noAssist')) + '</option>' + options.filter(p =>
+      model.playerById.get(p.playerId)?.hidden !== true || original[i] === p.playerId).map(p =>
       '<option value="'+esc(p.playerId)+'"'+(saved[i] === p.playerId ? ' selected' : '')+'>'+esc(playerName(p.playerId))+'</option>'
     ).join('') + '</select></label>').join('');
 }
@@ -1230,7 +1232,8 @@ function refreshSlots(mode, initial) {
   const signature = JSON.stringify([key,log.playerId,side]);
   const saved = initial ?? (box.dataset.owner === signature ? readSlots(box) : []);
   box.dataset.owner = signature;
-  box.innerHTML = slotMarkup(model.byMatch.get(key) || [], log, saved);
+  box.innerHTML = slotMarkup(model.byMatch.get(key) || [], log, saved,
+    edit && key === matchKeyOf(edit) && log.playerId === String(edit.playerId) ? edit.assistIds : []);
 }
 
 function attachSlots(mode, entry, original = {}) {
@@ -1238,6 +1241,10 @@ function attachSlots(mode, entry, original = {}) {
   if (!box) return;
   const log = {...original, ...entry, assistIds:readSlots(box)};
   const slots = assistSlots(model.byMatch.get(matchKeyOf(log)) || [], log, true);
+  if (slots.some((id,i)=>id && model.playerById.get(id)?.hidden === true &&
+      (original.assistIds?.[i] !== id || matchKeyOf(log) !== matchKeyOf(original) || log.playerId !== original.playerId))) {
+    throw Error('invalidAssist');
+  }
   if (slots.some(Boolean) || original.assistIds) entry.assistIds = slots;
 }
 
@@ -1305,7 +1312,8 @@ async function saveTeam() {
     // The existing voting rules require a single opening entry. Save in order,
     // leaving only uncommitted rows selected if the network drops.
     for (const entry of entries) {
-      if (!isAdmin || model.byMatch.get(entry.date)?.some(p=>p.playerId===entry.playerId)) throw Error('duplicate');
+      if (!isAdmin || model.playerById.get(entry.playerId)?.hidden === true ||
+          model.byMatch.get(entry.date)?.some(p=>p.playerId===entry.playerId)) throw Error('duplicate');
       await community.saveMatchEntry({...entry,createdAt:Date.now()});
       teamRows().find(el=>el.dataset.teamPlayer===entry.playerId)?.remove();
       $('teamStatus').textContent = t('teamProgress',{count:++count,total:entries.length});
@@ -1355,7 +1363,7 @@ async function addLogSafely() {
 
   }
 
-  if (!players.some(player => String(player.id) === String(playerId))) {
+  if (!players.some(player => player.hidden !== true && String(player.id) === String(playerId))) {
     return notify(t("choosePlayer"), "warning");
   }
 
@@ -1613,7 +1621,7 @@ function renderGoalAdditionForm() {
   setOptions(matchSelect, `<option value="">${esc(t('chooseRecordedMatch'))}</option>` + matches.map(match =>
     `<option value="${esc(match.matchKey)}">${esc(formatMatchDate(match.date))}${dateCounts.get(match.date) > 1 ? ` · ${esc(match.matchKey)}` : ''}</option>`).join(''));
   const match = model.matchSummaries.get(matchSelect.value);
-  const parts = (match?.parts || []).filter(part => model.playerById.has(part.playerId))
+  const parts = (match?.parts || []).filter(part => model.playerById.has(part.playerId) && model.playerById.get(part.playerId).hidden !== true)
     .slice().sort((a, b) => playerName(a.playerId).localeCompare(playerName(b.playerId)));
   setOptions(playerSelect, `<option value="">${esc(t('selectPlayer'))}</option>` + parts.map(part =>
     `<option value="${esc(part.playerId)}">${esc(playerName(part.playerId))}</option>`).join(''));

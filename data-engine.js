@@ -75,7 +75,7 @@ export function prepareGoalAddition(model, rawLogs, { matchKey, playerId, goals,
   if (!VALID_SIDES.has(side)) throw new Error('chooseGoalTeam');
   if (String(goals ?? '').trim() === '' || !Number.isInteger(Number(goals)) || Number(goals) < 1 || Number(goals) > 99) throw new Error('invalidAdditionalGoals');
   const part = model.byMatch.get(String(matchKey))?.find(row => row.playerId === String(playerId));
-  if (!part || !model.playerById.has(String(playerId))) throw new Error('additionalNeedsAppearance');
+  if (!part || !model.playerById.has(String(playerId)) || model.playerById.get(String(playerId)).hidden === true) throw new Error('additionalNeedsAppearance');
   const source = rawLogs.filter(log => !isGoalAddition(log) && log.id && String(log.playerId) === part.playerId && matchKeyOf(log) === part.matchKey)
     .sort((a, b) => metadataRank(b).localeCompare(metadataRank(a)))[0];
   if (!source) throw new Error('additionalNeedsAppearance');

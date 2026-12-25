@@ -1,0 +1,3 @@
+// Pass to xcodebuild for an approved production archive, with a fresh CURRENT_PROJECT_VERSION.
+// Signing, team, target identifier and distribution remain inherited from the App project.
+MARKETING_VERSION = 1.1.0
