@@ -29,21 +29,21 @@ import {
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
   periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500431";
+} from "./data-engine.js?v=500432";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500431";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500431";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500431';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500431";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500431";
-import { resolvePublicPlayers } from "./community-engine.js?v=500431";
-import { createCommunity } from "./community.js?v=500431";
-import { createHighlights } from "./highlights.js?v=500431";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500431";
-import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500431";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500431";
-import { observeConnectivity } from "./connectivity.js?v=500431";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500431';
+import { countText, directionFor, translate } from "./i18n.js?v=500432";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500432";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500432';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500432";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500432";
+import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500432";
+import { createCommunity } from "./community.js?v=500432";
+import { createHighlights } from "./highlights.js?v=500432";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500432";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500432";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500432";
+import { observeConnectivity } from "./connectivity.js?v=500432";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500432';
 
 import {
   appRouteFor,
@@ -69,7 +69,7 @@ import {
   parseAppRoute,
   playerNameKey,
   selectDisplayMonth
-} from "./ux-utils.js?v=500431";
+} from "./ux-utils.js?v=500432";
 
 
 /* =========================================================
@@ -149,6 +149,7 @@ let unsubscribeLogs = null;
 let isAdmin = false;
 
 let linkedPlayerId = null;
+let homeSessions = [];
 let photoTargetPlayerId = "";
 let editingEntryId = "";
 let deletingEntryId = "";
@@ -634,16 +635,17 @@ document.addEventListener("DOMContentLoaded", () => {
     community = createCommunity({ db, auth, getModel: () => model, getPlayers: () => players, isDataReady, t, esc, notify, openProfile,
       onResultsChanged: state => {
         highlights.setResults(state);
+        homeSessions = Array.isArray(state?.sessions) ? state.sessions : [];
         // Refresh only the active rankings when a closed result arrives.
-        if (!$("screen-table")?.classList.contains('hidden') && hasDataModel) renderTable();
-        if (!$("screen-leaderboard")?.classList.contains('hidden') && hasDataModel) renderLeaderboard();
+        if (!$("screen-leaderboard")?.classList.contains('hidden') && hasDataModel) { renderLeaderboard(); renderTable(); }
+        if (!$("screen-dashboard")?.classList.contains('hidden') && hasDataModel) { renderHomeTraining(); renderDashboard(); }
         if (comparisonOpen && !$("screen-playerprofile")?.classList.contains('hidden') && hasDataModel) renderCompare();
       },
-      showAccount: () => { showScreen('account'); setActiveNav('playerstats'); },
+      showAccount: () => { showScreen('account'); setActiveNav('more'); },
       onProfilesChanged: profiles => { publicProfiles = profiles; players = resolvePublicPlayers(rawPlayers, profiles); scheduleRender(); },
       onLinkChanged: playerId => { linkedPlayerId = playerId || null; renderAccountPhoto(); applyPlayerPhotos(); }
     });
-    $("btnAccount")?.addEventListener("click", () => { showScreen('account'); setActiveNav('playerstats'); });
+    $("btnAccount")?.addEventListener("click", () => { showScreen('account'); setActiveNav('more'); });
   }
 
   document.querySelectorAll(".navbtn").forEach(btn => {
@@ -663,6 +665,35 @@ document.addEventListener("DOMContentLoaded", () => {
     currentProfileId = null;
     showScreen("dashboard");
     setActiveNav("dashboard");
+  });
+
+  document.addEventListener("click", event => {
+    const homeGo = event.target.closest?.("[data-home-go]");
+    if (homeGo) {
+      const target = homeGo.dataset.homeGo;
+      if (["dashboard", "leaderboard", "playerstats", "history", "more"].includes(target)) { historyReturnContext = null; showScreen(target); setActiveNav(target); }
+      return;
+    }
+    const moreTarget = event.target.closest?.("[data-more-target]");
+    if (moreTarget) {
+      const target = moreTarget.dataset.moreTarget;
+      if (["account", "players", "matches", "settings"].includes(target)) { showScreen(target); setActiveNav(target); }
+      return;
+    }
+    const moreAction = event.target.closest?.("[data-more-action]");
+    if (moreAction) {
+      const action = moreAction.dataset.moreAction;
+      if (action === "awards") {
+        if ($("lbSort") && [...$("lbSort").options].some(option => option.value === "monthAwards")) $("lbSort").value = "monthAwards";
+        showScreen("leaderboard"); setActiveNav("leaderboard"); renderLeaderboard();
+        $("rankingsDetailedTitle")?.scrollIntoView({ block: "start", behavior: "auto" });
+      } else if (action === "training") {
+        showScreen("dashboard"); setActiveNav("dashboard");
+        const target = $("dashboardVoting") && !$("dashboardVoting").classList.contains("hidden") ? $("dashboardVoting") : $("dashboardTrends");
+        setTimeout(() => target?.scrollIntoView({ block: "start", behavior: "auto" }), 80);
+      }
+      return;
+    }
   });
 
   $("playerCards")?.addEventListener("click", event => {
@@ -1040,8 +1071,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const trigger = event.target.closest?.('[data-award-table]');
     if (!trigger || !AWARD_SORT_KEYS.includes(trigger.dataset.awardTable)) return;
     $("tableSort").value = trigger.dataset.awardTable;
+    if ($("lbSort") && [...$("lbSort").options].some(option => option.value === trigger.dataset.awardTable)) $("lbSort").value = trigger.dataset.awardTable;
     if ($("tableSearch")) $("tableSearch").value = "";
-    showScreen('table'); setActiveNav('table');
+    showScreen('leaderboard'); setActiveNav('leaderboard');
     $("tableSort").focus({preventScroll:true});
   });
   $("btnExport")?.addEventListener("click", () => isAdmin && exportJSON());
@@ -1087,7 +1119,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500431").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500432").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -1881,6 +1913,8 @@ function showScreen(
   { scroll = true, updateRoute = true, replaceRoute = false } = {}
 ) {
 
+  if (name === "table") name = "leaderboard";
+
   let target = document.getElementById(`screen-${name}`);
   if (!target || (target.dataset.admin === "1" && !isAdmin)) {
     name = "dashboard";
@@ -1945,6 +1979,10 @@ function updatePageContext(screen, customLabel = "") {
 function setActiveNav(
   name
 ) {
+
+  if (name === "table") name = "leaderboard";
+  if (name === "playerprofile") name = "playerstats";
+  if (["account", "players", "matches", "settings"].includes(name)) name = "more";
 
   document
     .querySelectorAll(
@@ -2263,9 +2301,8 @@ function renderScreenContents(screen) {
     renderInForm();
     renderPlayerOfMonth();
     renderDashboard();
-  } else if (screen === "leaderboard") {
+  } else if (screen === "leaderboard" || screen === "table") {
     renderLeaderboard();
-  } else if (screen === "table") {
     renderTable();
   } else if (screen === "playerstats") {
     renderPlayerCardsNameOnly();
@@ -3159,8 +3196,13 @@ async function shareSeasonCard() {
 
 function renderDashboard() {
   const scope = seasonScope();
-  seasonPanel();
   renderPinnedPlayer();
+  renderHomeLatest();
+  renderHomeTraining();
+  const focus = homeFocusPlayer();
+  if ($("homeGreeting")) $("homeGreeting").textContent = focus
+    ? t("homeWelcome", { name: String(focus.name || "") })
+    : t("homeWelcomeGuest");
 
   if ($("seasonMatches")) $("seasonMatches").textContent = scope.totalMatches;
   if ($("seasonPlayers")) $("seasonPlayers").textContent = Object.values(scope.stats).filter(s=>s.matches).length;
@@ -3984,19 +4026,97 @@ function renderPinButton() {
   button.innerHTML = `<span aria-hidden="true">${pinned ? "★" : "☆"}</span><span>${esc(t(pinned ? "unpinPlayer" : "pinPlayer"))}</span>`;
 }
 
+function homeFocusPlayer() {
+  const id = pinnedPlayerId || linkedPlayerId;
+  return id ? players.find(player => String(player.id) === String(id)) || null : null;
+}
+
 function renderPinnedPlayer() {
   const box = $("pinnedPlayer");
   if (!box) return;
-  const player = players.find(p => String(p.id) === pinnedPlayerId);
-  box.classList.toggle("hidden", !player);
-  if (!player) { box.replaceChildren(); return; }
-  const stats = model.stats[pinnedPlayerId] || emptyStats();
+  const player = homeFocusPlayer();
+  if (!player) {
+    box.classList.remove("hidden");
+    box.className = "pinned-player home-personal is-empty";
+    box.innerHTML = `<article class="card home-personal-card home-personal-empty">
+      <div class="card-heading"><div><div class="eyebrow">${esc(t("homePersonal"))}</div><h2>${esc(t("makeItYours"))}</h2></div></div>
+      <p class="subnote">${esc(t("homePersonalEmpty"))}</p>
+      <div class="home-personal-actions">
+        <button type="button" class="btn btn-primary btn-compact" data-home-go="playerstats">${esc(t("homeOpenPlayers"))}</button>
+        ${communityEnabled ? `<button type="button" class="btn btn-quiet btn-compact" data-more-target="account">${esc(t("homeOpenAccount"))}</button>` : ''}
+      </div>
+    </article>`;
+    return;
+  }
+  const id = String(player.id);
+  const stats = model.stats[id] || emptyStats();
   const avatar = buildPlayerAvatar(player.name);
-  box.innerHTML = `<button type="button" class="pinned-link" data-open-player="${esc(player.id)}">
-    <span class="pinned-avatar" data-avatar-tone="${avatar.tone}" aria-hidden="true">${esc(avatar.initials)}</span>
-    <span class="pinned-identity"><span class="eyebrow">${esc(t("pinnedPlayer"))}</span><strong><bdi dir="auto">${esc(player.name)}</bdi></strong></span>
-    <span class="pinned-stats"><span><b>${stats.goals}</b> ${esc(t("goals"))}</span><span><b>${fmtPct(stats.winPct)}</b> ${esc(t("winPct"))}</span></span>
-    <span class="sr-only">${esc(t("openProfileAction"))}</span></button>`;
+  const form = model.forms[id]?.formResults || [];
+  const pinned = String(pinnedPlayerId || "") === id;
+  box.classList.remove("hidden");
+  box.className = "pinned-player home-personal";
+  box.innerHTML = `<article class="card home-personal-card">
+    <div class="home-personal-head">
+      <button type="button" class="home-personal-identity" data-open-player="${esc(id)}">
+        <span class="pinned-avatar" data-avatar-tone="${avatar.tone}" aria-hidden="true">${esc(avatar.initials)}</span>
+        <span class="home-personal-name"><span class="eyebrow">${esc(t(pinned ? "pinnedPlayer" : "yourProfile"))}</span><strong><bdi dir="auto">${esc(player.name)}</bdi></strong></span>
+      </button>
+      <button type="button" class="btn btn-quiet btn-compact" data-open-player="${esc(id)}">${esc(t("openProfileAction"))}</button>
+    </div>
+    <div class="home-personal-stats">
+      <div><strong>${stats.matches}</strong><span>${esc(t("matches"))}</span></div>
+      <div><strong>${stats.goals}</strong><span>${esc(t("goals"))}</span></div>
+      <div><strong>${stats.assists || 0}</strong><span>${esc(t("assists"))}</span></div>
+      <div><strong>${fmtPct(stats.winPct)}</strong><span>${esc(t("winPct"))}</span></div>
+    </div>
+    <div class="home-personal-form"><span>${esc(t("last5"))}</span>${form.length ? renderFormDots(form) : `<span class="note">${esc(t("noRecentForm"))}</span>`}</div>
+  </article>`;
+}
+
+function renderHomeLatest() {
+  const box = $("homeLatest");
+  if (!box) return;
+  const match = getSortedMatches()[0];
+  if (!match) {
+    box.innerHTML = `<article class="card home-latest-card is-empty"><div class="card-heading"><div><div class="eyebrow">${esc(t("latestMatch"))}</div><h2>${esc(t("noMatches"))}</h2></div></div><p class="subnote">${esc(t("noMatchesLead"))}</p></article>`;
+    return;
+  }
+  const outcomeA = match.scoreA > match.scoreB ? "winners" : match.scoreA < match.scoreB ? "losers" : "draw";
+  const outcomeB = match.scoreB > match.scoreA ? "winners" : match.scoreB < match.scoreA ? "losers" : "draw";
+  const scorers = [...(match.scorersA || []), ...(match.scorersB || [])]
+    .filter(row => (row.normalGoals || 0) + (row.ownGoals || 0) > 0)
+    .sort((a, b) => ((b.normalGoals || 0) + (b.ownGoals || 0)) - ((a.normalGoals || 0) + (a.ownGoals || 0)));
+  const scorerLine = scorers.slice(0, 4).map(row => `<span class="home-scorer"><bdi dir="auto">${esc(playerName(row.playerId))}</bdi><b>${(row.normalGoals || 0) + (row.ownGoals || 0)}</b></span>`).join("");
+  box.innerHTML = `<article class="card home-latest-card">
+    <div class="card-heading"><div><div class="eyebrow">${esc(t("latestMatch"))}</div><h2>${esc(formatMatchDate(match.date))}</h2></div><span class="status-pill live">${esc(t("latest"))}</span></div>
+    <button type="button" class="home-latest-score" data-open-match="${esc(match.matchKey)}" aria-label="${esc(t("matchDetails"))}">
+      <span class="home-team ${outcomeA}"><small>${esc(t("teamA"))}</small><strong>${match.scoreA}</strong></span>
+      <span class="home-latest-divider" aria-hidden="true">:</span>
+      <span class="home-team ${outcomeB}"><small>${esc(t("teamB"))}</small><strong>${match.scoreB}</strong></span>
+    </button>
+    ${scorerLine ? `<div class="home-latest-scorers">${scorerLine}</div>` : ""}
+    <div class="home-latest-actions">
+      <button type="button" class="btn btn-primary btn-compact" data-open-match="${esc(match.matchKey)}">${esc(t("matchDetails"))}</button>
+      <button type="button" class="btn btn-quiet btn-compact" data-home-go="history">${esc(t("homeAllMatches"))}</button>
+    </div>
+  </article>`;
+}
+
+function renderHomeTraining() {
+  const box = $("homeTraining");
+  if (!box) return;
+  const today = localISODate();
+  const next = homeSessions
+    .filter(session => String(session.date || "") >= today && ["open", "pending"].includes(votingState(session).state))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+  if (!next) { box.classList.add("hidden"); box.replaceChildren(); return; }
+  const state = votingState(next).state;
+  box.classList.remove("hidden");
+  box.innerHTML = `<article class="card home-training-card">
+    <div class="card-heading"><div><div class="eyebrow">${esc(t("trainingDate"))}</div><h2>${esc(formatMatchDate(next.date))}</h2></div><span class="status-pill ${state === "open" ? "live" : ""}">${esc(t(state === "open" ? "openVoting" : "upcoming"))}</span></div>
+    <p class="subnote">${esc(t("homeTrainingLead"))}</p>
+    <button type="button" class="btn btn-quiet btn-compact" data-more-action="training">${esc(t("viewTraining"))}</button>
+  </article>`;
 }
 
 function appearanceWindowLabel(count) {

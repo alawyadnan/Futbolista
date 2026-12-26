@@ -1,0 +1,57 @@
+Futbolista 500432 — Final product and UX redesign ("Matchday")
+2026-12-27. Staging / internal TestFlight only. Production and App Review untouched.
+
+1. Consolidated navigation (five primary destinations)
+- Bottom dock is now Home, Rankings, Players, Matches, More. The old separate
+  Leaderboard, Table and admin/settings dock buttons are gone; administration,
+  account, training and awards live under More.
+- Rankings merges the podium, ranking list, quick metric shortcuts and the full
+  sortable statistics table (goals, assists, contributions, appearances, win %,
+  streak, voting points, MOTM, monthly awards, APM, CPM, GPM) in one screen with
+  one shared monthly / season / all-time period filter.
+- Old routes remain compatible: #leaderboard and #table (and #/players) land on
+  the consolidated screens; appRouteFor("table") canonicalises to #leaderboard.
+- More is a clean hub: Personal (Account & profile, Awards & winners, Training &
+  voting), Administration (Manage players, Match entry, Settings & backup; admin
+  only) and About (Privacy policy, Support).
+
+2. Redesigned Home
+- Removed the low-value Season Statistics (#seasonLeaders) panel; its unique
+  period selector now lives on Rankings and assists/contributions leaders are
+  already covered by the metric cards and rankings.
+- Added a personalised home: greeting, linked-or-pinned player card with all-time
+  matches, goals, assists, win % and last-five form (with a graceful "Make it
+  yours" state for unlinked users — no fabricated numbers), latest match result
+  with scorers and match-details/all-matches actions, upcoming training banner
+  when an open/scheduled training session exists, and four quick actions.
+- Monthly award, MOTM, voting leaders, form, trends and metric cards retained.
+
+3. Premium sports experience ("Matchday" design system)
+- New append-only CSS layer: solid layered surfaces instead of glass stacks,
+  editorial display type, restrained emerald/gold accents, calmer spacing and
+  iconography, a unified podium, cleaner leader rows, refined stats table,
+  profiles, comparisons, match history cards, stats tiles, admin/match desk and
+  the More hub. Subtle enter/pop motion with full reduced-motion support.
+- Arabic RTL, safe areas and 390px iPhone layouts verified with 0px horizontal
+  overflow (Home EN/AR, Rankings EN/AR, table, Players, Matches, More).
+
+4. Functional preservation
+- No statistical formulas changed; no records deleted; no new backend services.
+- All existing features kept: assists, seasons, historical awards, account
+  linking, training voting, admin controls, Hide/Unhide players.
+- Release markers bumped 500431 -> 500432 across index/app/manifest/sw/tests.
+
+Validation
+- node --test test/*.test.js — 380 passing.
+- node --test native/test/*.test.mjs — 22 passing.
+- native build (esbuild) succeeded for 500432; cap copy ios; check.mjs source
+  and 18 packaged assets verified.
+- Browser verification on staging build with synthetic data: 5-tab navigation,
+  rankings podium + 12-row table, season filter, legacy #table deep link, home
+  latest match, More -> Account, admin sign-in, Manage players, Hide -> hidden
+  list -> Unhide restore, and Match entry all passed.
+- Before/after screenshots (390x844 @2x): docs/screenshots-500432/{before,after}/
+
+Staging build
+- 1.1.0 (16) built from this commit via native/scripts/staging.mjs 16 and
+  uploaded to internal TestFlight only.

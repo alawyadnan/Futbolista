@@ -2112,3 +2112,378 @@ details.card>summary::marker{color:var(--green)}
 .directory-heading{flex-wrap:wrap;gap:10px 14px;align-items:center}
 .directory-heading>div{min-width:0}
 .directory-heading>.btn{flex:0 0 auto}
+
+/* ==========================================================================
+   500432 — FINAL PRODUCT REDESIGN ("Matchday")
+   A calmer, more editorial sports product: solid layered surfaces instead of
+   glass stacks, tighter display typography, a personal home hub, one unified
+   Rankings workspace, a More hub, and a five-destination navigation dock.
+   Append-only. No renderer, data or behaviour changes.
+   ========================================================================== */
+
+:root{
+  --ink:#f4f8ff;--ink-2:#cad5e8;--muted:#8d9db7;--muted-2:#63728c;
+  --canvas:#070b13;--surface:#0f1624;--surface-2:#151e30;--surface-3:#1c2840;
+  --stroke:rgba(152,174,208,.14);--stroke-strong:rgba(166,188,222,.26);
+  --line:rgba(152,174,208,.14);--line-strong:rgba(166,188,222,.26);
+  --hair:rgba(152,174,208,.14);--hair-2:rgba(166,188,222,.24);
+  --bg:#070b13;--base:#070b13;
+  --card-flat:#0f1624;--card-alt:#151e30;
+  --text:#f4f8ff;--muted-2:#63728c;
+  --green:#2ee08a;--green-strong:#14c273;--green-soft:rgba(46,224,138,.12);
+  --accent:#2ee08a;--accent-ink:#03150c;--lime:#b7f36b;--blue:#5ea8ff;--yellow:#f2c75c;--red:#ff6f7e;
+  --radius-xl:20px;--radius-lg:16px;--radius-md:12px;
+  --nav-h:64px;
+}
+
+/* 1 ── Canvas ─────────────────────────────────────────────────────────────── */
+html{background:var(--canvas)}
+body{
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;
+  background:
+    radial-gradient(900px 420px at 50% -12%,rgba(46,224,138,.13),transparent 68%),
+    var(--canvas);
+  background-attachment:scroll;
+}
+body::after{display:none}
+::selection{background:rgba(46,224,138,.3);color:#fff}
+
+/* 2 ── Editorial typography ──────────────────────────────────────────────── */
+h1,h2,h3,.title{letter-spacing:-.032em}
+.screen-intro{align-items:flex-end;gap:18px;margin:4px 2px 18px}
+.screen-intro h1{font-size:clamp(1.9rem,6vw,2.6rem);font-weight:820;line-height:1.04;letter-spacing:-.045em;color:#f7faff}
+.screen-intro p{margin-top:8px;max-width:46ch;color:var(--muted);font-size:13.5px;line-height:1.55}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 9px;padding:0;border:0;border-radius:0;background:none;color:var(--green);font-size:10px;font-weight:800;letter-spacing:.19em;line-height:1.3;text-transform:uppercase}
+.eyebrow::before{content:"";width:14px;height:2px;flex:0 0 14px;border-radius:2px;background:var(--green);box-shadow:none}
+.card-heading h2,.card-toolbar h2,.card-title,.card>h2{letter-spacing:-.025em}
+.subnote,.note{color:var(--muted)}
+
+/* 3 ── Top bar ───────────────────────────────────────────────────────────── */
+.topbar{min-height:60px;border-bottom:1px solid var(--stroke);background:rgba(7,11,19,.9);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+.brand .appicon{width:36px;height:36px;border-radius:11px;padding:4px;background:rgba(46,224,138,.12);box-shadow:0 0 0 1px rgba(46,224,138,.28)}
+.brand .appicon img{width:28px;height:28px}
+.title{font-size:19px;font-weight:820;letter-spacing:-.04em;color:#f7faff;background:none;-webkit-text-fill-color:currentColor}
+.topbar-actions .btn{min-height:36px;padding:0 12px;border-radius:999px;border-color:var(--stroke);background:transparent;color:var(--ink-2);font-size:12px;font-weight:650}
+.topbar-actions .btn:hover{background:var(--surface-2);border-color:var(--stroke-strong)}
+
+/* 4 ── Five-destination dock ─────────────────────────────────────────────── */
+.bottomnav{bottom:calc(10px + env(safe-area-inset-bottom));padding:0 12px}
+.bottomnav-inner{width:100%;max-width:430px;height:64px;gap:2px;padding:5px;border-radius:20px;border:1px solid var(--stroke-strong);background:rgba(10,16,28,.94);box-shadow:0 18px 44px -20px rgba(0,0,0,.9);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+.navbtn{flex:1 1 0;min-width:0;height:52px;flex-direction:column;gap:3px;padding:4px 2px;border-radius:15px;color:var(--muted);position:relative}
+.navbtn .ico svg{width:21px;height:21px}
+.navbtn .txt{font-size:9.5px;font-weight:700;letter-spacing:.01em}
+.navbtn.active{flex-direction:column;border-color:transparent;background:rgba(46,224,138,.11);color:var(--green);box-shadow:none}
+.navbtn.active::after{content:"";position:absolute;top:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--green)}
+.navbtn:hover{color:var(--ink)}
+.nav-scroll-hint{display:none!important}
+
+/* 5 ── Controls (flat, confident) ────────────────────────────────────────── */
+.btn{border-radius:13px;border-color:var(--stroke-strong);background:var(--surface-2);color:var(--ink);font-weight:700;letter-spacing:.005em;box-shadow:none;transition:transform .12s ease,background .15s ease,border-color .15s ease}
+.btn:hover{border-color:var(--stroke-strong);background:var(--surface-3)}
+.btn-primary{border-color:transparent;background:var(--green);color:var(--accent-ink);box-shadow:none}
+.btn-primary:hover{border-color:transparent;background:#3eea99}
+.btn-quiet{background:transparent;border-color:var(--stroke);color:var(--ink-2)}
+.btn-quiet:hover{background:var(--surface-2)}
+.btn-compact{min-height:38px;border-radius:11px}
+.input,.select{border-radius:12px;border-color:var(--stroke-strong);background:#0a111e;color:var(--ink);box-shadow:none}
+.input:hover,.select:hover{border-color:rgba(166,188,222,.4)}
+.input:focus-visible,.select:focus-visible{border-color:var(--green);background:#0b1422;box-shadow:0 0 0 3px rgba(46,224,138,.14)}
+.field>span,.field-inline>span,.label{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.05em}
+.status-pill,.admin-badge{border-color:var(--stroke);background:var(--surface-2);color:var(--ink-2);font-size:9.5px;font-weight:750;letter-spacing:.08em}
+.status-pill.live{border-color:rgba(46,224,138,.3);background:rgba(46,224,138,.1);color:#7ff0b7}
+.segmented-control,.segment-control{border-radius:12px;border-color:var(--stroke);background:#0a111e;padding:3px}
+.segmented-control button,.segment-control button{border-radius:9px;color:var(--muted);font-weight:700}
+.segmented-control button[aria-pressed="true"],.segment-control button[aria-pressed="true"]{background:var(--green);color:var(--accent-ink)}
+.ranking-shortcuts{gap:8px;display:flex;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+.ranking-shortcuts::-webkit-scrollbar{display:none}
+.ranking-shortcuts button{flex:0 0 auto;border-radius:999px;border-color:var(--stroke);background:var(--surface);color:var(--ink-2);font-size:12px;font-weight:650;padding:0 14px;min-height:40px}
+.ranking-shortcuts button[aria-pressed="true"]{background:rgba(46,224,138,.14);border-color:rgba(46,224,138,.5);color:#8ff5bf;box-shadow:none}
+
+/* 6 ── Surfaces: solid, layered, quiet ───────────────────────────────────── */
+.card{padding:18px;border-radius:20px;border:1px solid var(--stroke);background:var(--surface);box-shadow:none}
+.feature-card,.metric-card{background:var(--surface)}
+.feature-card::before,.metric-card::before{display:none}
+.item{border-radius:14px;border-color:var(--stroke);background:var(--surface-2)}
+@media(hover:hover){.item:hover{background:var(--surface-3)}}
+.empty-state{border-radius:18px;border-color:var(--stroke);background:var(--surface);color:var(--muted)}
+.empty-state strong{color:var(--ink)}
+.list{gap:8px}
+.modal{background:var(--surface);border-color:var(--stroke-strong);border-radius:20px;box-shadow:0 30px 80px -30px rgba(0,0,0,.95)}
+.toast{border-radius:12px;border-color:var(--stroke-strong);background:var(--surface-3);color:var(--ink)}
+
+/* 7 ── Home: personalised matchday hub ───────────────────────────────────── */
+#screen-dashboard{padding-bottom:6px}
+.dashboard-intro{align-items:end;gap:12px;margin-bottom:12px}
+.dashboard-intro .home-greeting{margin-top:6px;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0}
+.dashboard-intro .eyebrow{margin-bottom:6px}
+.season-strip{border-radius:16px;border:1px solid var(--stroke);background:var(--surface);box-shadow:none;overflow:hidden}
+.season-strip>div{min-width:82px;padding:11px 14px}
+.season-strip strong{color:var(--ink);font-size:1.55rem;font-weight:800;letter-spacing:-.045em}
+.season-strip span{margin-top:3px;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.12em}
+
+.home-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.home-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;padding:8px 4px;border:1px solid var(--stroke);border-radius:16px;background:var(--surface);color:var(--ink-2);font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease}
+.home-action:active{transform:scale(.97)}
+.home-action:hover{border-color:rgba(46,224,138,.4);background:var(--surface-2);color:var(--ink)}
+.home-action-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:rgba(46,224,138,.12);color:var(--green);font-size:14px;line-height:1}
+
+.pinned-player{margin-bottom:14px;border:0;background:none;padding:0}
+.home-personal-card{padding:16px;border-color:rgba(46,224,138,.26);background:linear-gradient(140deg,rgba(46,224,138,.12),var(--surface) 54%)}
+.home-personal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home-personal-identity{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.pinned-avatar{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:50%;border:1.5px solid rgba(46,224,138,.4);background:rgba(46,224,138,.14);color:#bfffe0;font-size:14px;font-weight:800}
+.home-personal-name{display:flex;flex-direction:column;gap:1px;min-width:0}
+.home-personal-name .eyebrow{margin:0;font-size:9px}
+.home-personal-name strong{font-size:1.2rem;font-weight:780;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}
+.home-personal-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px;padding-top:13px;border-top:1px solid var(--stroke);text-align:center}
+.home-personal-stats strong{display:block;font-size:1.45rem;font-weight:820;line-height:1.1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.home-personal-stats span{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.home-personal-form{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.home-personal-form .result-dots{gap:4px}
+.home-personal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.home-personal-empty .subnote{margin:4px 0 0;line-height:1.55}
+.home-personal-empty .card-heading h2{margin:0;font-size:1.2rem}
+
+.home-latest{margin-bottom:14px}
+.home-latest-card{padding:16px}
+.home-latest-card .card-heading h2{margin:0;font-size:1.15rem;font-weight:780;letter-spacing:-.025em}
+.home-latest-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;margin:14px 0 4px;padding:14px 10px;border:1px solid var(--stroke);border-radius:16px;background:#0a111e;color:inherit;font:inherit;cursor:pointer}
+.home-latest-score:active{transform:scale(.99)}
+.home-team{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.home-team small{color:var(--muted);font-size:9.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.home-team strong{font-size:clamp(2.2rem,9vw,3rem);font-weight:840;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.home-team.winners strong{color:var(--green)}
+.home-team.losers strong{color:var(--muted)}
+.home-latest-divider{align-self:center;color:var(--muted-2);font-size:1.4rem;font-weight:700}
+.home-latest-scorers{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.home-scorer{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--stroke);background:var(--surface-2);font-size:11.5px;color:var(--ink-2)}
+.home-scorer b{color:var(--green);font-variant-numeric:tabular-nums}
+.home-latest-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
+.home-latest-card.is-empty h2{font-size:1.1rem;margin:0}
+
+.home-training{margin-bottom:14px}
+.home-training-card{padding:15px 16px;border-color:rgba(94,168,255,.28);background:linear-gradient(135deg,rgba(94,168,255,.1),var(--surface) 60%)}
+.home-training-card .card-heading h2{margin:0;font-size:1.1rem}
+.home-training-card .subnote{margin:8px 0 12px}
+
+.dashboard-award-grid{gap:12px}
+.motm-spotlight{border-radius:20px!important;border-color:rgba(242,199,92,.3)!important;background:linear-gradient(150deg,rgba(60,47,16,.92),var(--surface) 62%)!important;box-shadow:none!important}
+.motm-spotlight h2{color:#ffe2a0;letter-spacing:.04em}
+.motm-spotlight .eyebrow{color:#ffd982;border:0;background:none;padding:0}
+.motm-spotlight .eyebrow::before{background:var(--yellow);width:14px;height:2px}
+.feature-card .item:first-child{border-color:rgba(46,224,138,.32);background:rgba(46,224,138,.08)}
+.metric-card .card-heading h2{font-size:14.5px;font-weight:760}
+.dashboard-ranking-link{color:var(--green);font-weight:650}
+.headline-trends .trend-card{border-radius:18px;border-color:var(--stroke);background:var(--surface)}
+.trend-number{color:var(--green);font-weight:820;letter-spacing:-.045em}
+.trend-card.gold{border-color:rgba(242,199,92,.3)}
+.trend-card.caution{border-color:rgba(242,199,92,.24);background:var(--surface)}
+.pinned-player+.home-latest,.pinned-player+.home-latest+.home-training{margin-top:0}
+
+/* 8 ── Rankings workspace (podium + table) ───────────────────────────────── */
+.rankings-screen .screen-intro{margin-bottom:14px}
+.rankings-controls{display:grid;gap:10px;margin-bottom:12px;padding:14px;border:1px solid var(--stroke);border-radius:18px;background:var(--surface)}
+.rankings-controls .ranking-search{display:flex;align-items:flex-end;gap:10px;margin:0}
+.rankings-controls .ranking-search .field{flex:1 1 auto;min-width:0;margin:0}
+.rankings-controls .ranking-search .search-count{flex:0 0 auto;padding-bottom:14px;color:var(--muted);font-size:11px;font-weight:650}
+.rankings-controls .period-filter{padding:0}
+.rankings-controls .period-control{min-height:0;padding-top:10px;border-top:1px solid var(--stroke);font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.rankings-controls .period-control .select{min-height:40px;font-size:14px;min-width:150px}
+.leaderboard-podium{margin:8px 0 14px}
+.ranking-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px}
+.podium-player{min-height:158px;padding:16px 7px 13px;border-radius:18px;border:1px solid var(--stroke);background:var(--surface);box-shadow:none;gap:6px}
+.podium-player:hover{border-color:rgba(46,224,138,.4);background:var(--surface-2)}
+.podium-featured{min-height:182px;border-color:rgba(46,224,138,.45);background:linear-gradient(180deg,rgba(46,224,138,.16),var(--surface) 66%)}
+.podium-rank{width:24px;height:24px;min-width:24px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:750}
+.podium-featured .podium-rank{background:var(--green);color:var(--accent-ink)}
+.podium-avatar{width:46px;height:46px;border:1.5px solid var(--stroke-strong);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:750}
+.podium-featured .podium-avatar{width:54px;height:54px;border-color:rgba(46,224,138,.6);background:rgba(46,224,138,.14);color:#c8ffe4}
+.podium-name{font-size:12.5px;font-weight:700;line-height:1.4}
+.podium-value{font-size:26px;font-weight:820;letter-spacing:-.045em;color:var(--ink)}
+.podium-featured .podium-value{font-size:30px;color:var(--green)}
+.podium-metric{font-size:10px;color:var(--muted)}
+.standings-card{padding:14px 16px;border-radius:18px}
+.standings-toolbar{align-items:center;margin-bottom:4px}
+.standings-toolbar .field-inline{max-width:220px}
+.leader-row{padding:12px 0;border-bottom:1px solid var(--stroke);border-radius:0;background:none}
+.leader-row:hover{background:none}
+.leader-overview{grid-template-columns:28px 42px minmax(0,1fr) auto;gap:11px}
+.leader-row .rank-badge{width:28px;height:28px;border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:750}
+.leader-row .rank-badge.top{background:rgba(46,224,138,.14);color:var(--green);box-shadow:none}
+.leader-avatar{width:42px;height:42px;border-radius:50%;border:1px solid var(--stroke);background:var(--surface-2);color:var(--ink-2);font-size:12.5px;font-weight:750}
+.leader-copy .name{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.leader-form{margin-top:4px}
+.leader-score{min-width:70px;padding:7px 9px;border-radius:12px;background:#0a111e;border:1px solid var(--stroke);text-align:center}
+.leader-score strong{display:block;font-size:1.5rem;font-weight:820;letter-spacing:-.045em;line-height:1.1;color:var(--ink)}
+.leader-score>span{margin-top:2px;color:var(--muted);font-size:9px;letter-spacing:.08em}
+.leader-metrics{gap:5px;margin-top:9px}
+.metric-chip{padding:4px 8px;border-radius:8px;border:1px solid var(--stroke);background:transparent;color:var(--muted);font-size:10.5px}
+.metric-chip strong{color:var(--ink-2);font-weight:750}
+.metric-chip.is-sort-key{background:rgba(46,224,138,.1);border-color:rgba(46,224,138,.3);color:#8ff5bf}
+.metric-chip.is-sort-key strong{color:#c4ffe0}
+.rankings-detailed{margin-top:26px;padding-top:20px;border-top:1px solid var(--stroke)}
+.rankings-heading{margin:0 2px 12px}
+.rankings-heading h2{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:-.035em}
+.table-views{margin:0 0 10px;max-width:100%}
+.rankings-screen>.ranking-search,.rankings-detailed>.ranking-search{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px}
+.rankings-detailed>.ranking-search .field{flex:1 1 auto;min-width:0;margin:0}
+.rankings-detailed>.ranking-search .search-count{flex:0 0 auto;padding-bottom:14px;color:var(--muted);font-size:11px}
+.table-card{padding:14px 12px;border-radius:18px}
+.table-card .card-toolbar{align-items:flex-end;margin-bottom:12px;gap:10px}
+.table-card .card-toolbar h2{font-size:15px;font-weight:760}
+.table-card .field-inline{min-width:0;flex:0 1 180px}
+.table thead th{background:#0a111e;color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.09em}
+.table tbody td{border-bottom:1px solid var(--stroke);padding-block:11px;font-variant-numeric:tabular-nums}
+.table tbody tr:nth-child(even) td{background:rgba(255,255,255,.014)}
+.table-player-link{font-weight:650;color:var(--ink)}
+
+/* 9 ── More hub ──────────────────────────────────────────────────────────── */
+.more-grid{display:grid;gap:12px}
+.more-card{padding:16px 18px}
+.more-card>h2{margin:0 0 6px;color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.more-actions{display:grid}
+.more-link{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;border-top:1px solid var(--stroke);border-radius:0;background:none;color:inherit;font:inherit;text-align:start;text-decoration:none;cursor:pointer}
+.more-actions>.more-link:first-child{border-top:0}
+.more-link-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--surface-2);color:var(--green);font-size:15px;font-weight:700}
+.more-link strong{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.more-link small{display:block;margin-top:2px;color:var(--muted);font-size:12px;line-height:1.4}
+.more-arrow{color:var(--muted-2);font-size:20px;line-height:1}
+.more-link:hover .more-arrow,.more-link:active .more-arrow{color:var(--green)}
+[dir="rtl"] .more-arrow{transform:rotate(180deg)}
+
+/* 10 ── Player directory & profile ───────────────────────────────────────── */
+.directory-card{padding:16px 14px;border-radius:18px}
+.directory-player.pCard{min-height:78px;padding:12px 13px;border-radius:16px;border-color:var(--stroke);background:var(--surface);box-shadow:none}
+.directory-player.pCard:hover{transform:none;border-color:rgba(46,224,138,.4);background:var(--surface-2)}
+.directory-avatar{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--stroke-strong);background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:750}
+.directory-player .pName>bdi{font-size:15px;font-weight:700}
+.directory-metric strong{color:var(--ink);font-size:25px;font-weight:820}
+.directory-metric>span{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:9px}
+.profile-hero{border-radius:22px;background:linear-gradient(160deg,rgba(46,224,138,.1),var(--surface) 56%);border-color:var(--stroke)}
+.profileAvatar{width:74px;height:74px;flex:0 0 74px;border-radius:50%;border:1.5px solid rgba(46,224,138,.4);background:var(--surface-2);color:#c8ffe4;font-size:24px;font-weight:800;box-shadow:none}
+.profileName{font-weight:820;letter-spacing:-.04em}
+.profile-tabs{gap:2px;padding:4px;border-radius:14px;border-color:var(--stroke);background:#0a111e}
+.profile-tabs button{border-radius:10px;color:var(--muted);font-weight:650;font-size:12.5px}
+.profile-tabs button[aria-selected="true"]{background:var(--green);color:var(--accent-ink)}
+.profile-numbers{padding:16px 14px;border-radius:18px}
+.statGrid{gap:8px}
+.statTile,#profileStatsGrid .statTile{padding:13px 10px;border-radius:14px;border-color:var(--stroke);background:var(--surface-2)}
+.statTile .stLabel,#profileStatsGrid .statTile .stLabel{color:var(--muted);font-size:9.5px;font-weight:750;letter-spacing:.07em}
+.statTile .stValue,#profileStatsGrid .statTile .stValue{color:var(--ink);font-size:23px;font-weight:820;letter-spacing:-.04em}
+.statTile.highlight,#profileStatsGrid .statTile.highlight{border-color:rgba(46,224,138,.32);background:rgba(46,224,138,.1)}
+.statTile.highlight .stValue,#profileStatsGrid .statTile.highlight .stValue{color:var(--green)}
+.record-overview{border-radius:14px;border-color:var(--stroke);background:var(--surface-2)}
+.compareRow,.compareStatLine{border-radius:12px;border-color:var(--stroke);background:var(--surface-2)}
+.compare-avatar{border:1px solid var(--stroke-strong);background:var(--surface-3);color:var(--ink)}
+
+/* 11 ── Matches, history, honours ────────────────────────────────────────── */
+.history-tools{padding:14px;border-radius:16px;border-color:var(--stroke);background:var(--surface)}
+.history-date-rail{gap:10px}
+.history-date-rail .date-chip,.history-date-rail button{border-radius:999px;border-color:var(--stroke);background:var(--surface)}
+.matchCard{padding:16px;border-radius:18px;border-color:var(--stroke);background:var(--surface);box-shadow:none}
+.matchCard.expanded{border-color:rgba(46,224,138,.28);background:var(--surface-2)}
+.matchScore{padding:6px 12px;border-radius:11px;border-color:var(--stroke);background:#0a111e;color:var(--ink);font-weight:800;letter-spacing:.05em}
+.matchCard .labeled-score{background:#0a111e;border-color:var(--stroke)}
+.matchCard .teamBox{background:#0a111e;border-radius:12px;border-color:var(--stroke)}
+.history-player-summary{border-radius:18px;border-color:rgba(46,224,138,.26);background:var(--surface)}
+.record-track{height:8px}
+.season-panel{border-radius:18px;border-color:var(--stroke);background:var(--surface)}
+.season-numbers div,.season-top section{border-radius:12px;border-color:var(--stroke);background:var(--surface-2)}
+.season-numbers strong,.season-top strong{color:var(--green);font-weight:820}
+.vote-choice-breakdown>div{border-radius:12px;border-color:var(--stroke);background:var(--surface-2)}
+.partnership-row{border-radius:12px;border-color:var(--stroke);background:var(--surface-2)}
+
+/* 12 ── Admin & match desk ───────────────────────────────────────────────── */
+.admin-hub{padding:10px;border-radius:16px;border-color:var(--stroke);background:var(--surface);gap:8px}
+.admin-hub .btn{border-radius:12px}
+.admin-action-card,.settings-card{border-radius:18px;border-color:var(--stroke);background:var(--surface)}
+.admin-player-avatar{width:36px;height:36px;border-radius:50%;border:1px solid var(--stroke-strong);background:var(--surface-2);color:var(--ink-2);font-weight:750}
+.squad-heading{margin-bottom:10px}
+.hidden-players-panel{border-top-color:var(--stroke)}
+.team-row{border-top-color:var(--stroke)}
+#teamRoster{background:#0a111e;border-radius:14px;padding:8px}
+.assist-grid select,.team-row .input{font-size:16px}
+.account-card{border-radius:18px;border-color:var(--stroke);background:var(--surface)}
+.account-request-row{border-radius:12px;border-color:var(--stroke);background:var(--surface-2)}
+.settings-card{padding:16px}
+.settings-icon{border-radius:12px}
+
+/* 13 ── Motion & transitions ────────────────────────────────────────────── */
+@keyframes md-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes md-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .screen:not(.hidden){animation:md-enter .28s cubic-bezier(.2,.7,.2,1) both}
+  .screen:not(.hidden)>.card,.screen:not(.hidden)>.home-latest>.card,.screen:not(.hidden)>.pinned-player>.card{animation:md-enter .32s cubic-bezier(.2,.7,.2,1) both}
+  .podium-player{animation:md-pop .3s cubic-bezier(.2,.7,.2,1) both}
+  .podium-player:nth-child(2){animation-delay:.05s}
+  .podium-player:nth-child(3){animation-delay:.1s}
+  .navbtn,.home-action,.more-link,.btn{transition:transform .14s ease,background .15s ease,border-color .15s ease,color .15s ease}
+  .navbtn:active,.home-action:active,.more-link:active,.btn:active{transform:scale(.975)}
+}
+@media(prefers-reduced-motion:reduce){
+  .screen,.card,.pCard,.navbtn,.btn,.leader-row,.item,.podium-player,.home-action,.more-link{animation:none!important;transition:none!important}
+}
+
+/* 14 ── Phone tuning, RTL & safe areas ──────────────────────────────────── */
+@media(max-width:640px){
+  .screen-intro{margin-bottom:16px}
+  .card{padding:16px;border-radius:18px}
+  .dashboard-intro{gap:10px}
+  .season-strip>div{min-width:72px;padding:9px 11px}
+  .season-strip strong{font-size:1.35rem}
+  .home-action{min-height:68px;border-radius:14px;font-size:10px}
+  .home-action-icon{width:28px;height:28px;border-radius:9px}
+  .home-personal-card{padding:14px}
+  .home-personal-stats strong{font-size:1.35rem}
+  .home-latest-card{padding:14px}
+  .podium-player{min-height:150px;padding:14px 6px 12px;border-radius:16px}
+  .podium-featured{min-height:174px}
+  .podium-avatar{width:40px;height:40px;font-size:12px}
+  .podium-featured .podium-avatar{width:48px;height:48px}
+  .podium-value{font-size:23px}
+  .podium-featured .podium-value{font-size:27px}
+  .podium-name{font-size:11.5px}
+  .standings-card{padding:12px 13px}
+  .leader-overview{grid-template-columns:26px 38px minmax(0,1fr) auto;gap:9px}
+  .leader-avatar{width:38px;height:38px;font-size:11.5px}
+  .leader-score{min-width:62px;padding:6px 7px}
+  .leader-score strong{font-size:1.35rem}
+  .leader-metrics{margin-top:8px}
+  .table-card{padding:12px 10px}
+  .table-card .card-toolbar{flex-wrap:wrap}
+  .table-card .field-inline{flex:1 1 100%}
+  .more-card{padding:14px 16px}
+  .directory-player.pCard{min-height:74px;padding:11px 12px}
+  .directory-avatar{width:40px;height:40px;flex-basis:40px}
+  .directory-metric strong{font-size:22px}
+  .matchCard{padding:14px;border-radius:16px}
+  .profileAvatar{width:64px;height:64px;flex-basis:64px;font-size:21px}
+  .profile-tabs button{font-size:12px}
+  .statTile .stValue,#profileStatsGrid .statTile .stValue{font-size:21px}
+  .history-tools{padding:12px}
+  .admin-hub{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bottomnav-inner{height:62px;border-radius:19px}
+  .navbtn{height:50px}
+  .topbar{min-height:56px}
+  .brand .appicon{width:34px;height:34px}
+  .brand .appicon img{width:26px;height:26px}
+  .title{font-size:18px}
+}
+@media(max-width:360px){
+  .home-quick-actions{gap:6px}
+  .home-action{font-size:9.5px}
+  .season-strip>div{min-width:62px;padding:8px 9px}
+  .home-personal-stats strong{font-size:1.2rem}
+  .home-personal-stats span{font-size:8.5px}
+  .podium-value{font-size:20px}
+  .podium-featured .podium-value{font-size:24px}
+}
+@media(max-width:330px){
+  .season-strip{display:none}
+}
+[dir="rtl"] .leader-row,[dir="rtl"] .home-latest-score{direction:rtl}
+
+/* 500432: directory header action spacing on narrow phones */
+.directory-heading{row-gap:12px}
+.directory-heading>.btn{margin-top:2px}

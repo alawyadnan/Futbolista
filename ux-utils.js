@@ -149,10 +149,10 @@ export function buildPlayerAvatar(name) {
 const PUBLIC_ROUTE_SCREENS = new Set([
   "dashboard",
   "leaderboard",
-  "table",
   "playerstats",
   "account",
-  "history"
+  "history",
+  "more"
 ]);
 
 export const PROFILE_TABS = ['overview', 'awards', 'matches', 'partners'];
@@ -189,7 +189,8 @@ export function parseAppRoute(hash = "") {
         : { screen: "playerstats", playerId: "" };
     }
   } catch { return { screen: route === "compare" ? "playerstats" : "dashboard", playerId: "" }; }
-  const screen = route === "players" ? "playerstats" : route;
+  // Table is folded into the consolidated Rankings screen; old links still land there.
+  const screen = route === "players" ? "playerstats" : route === "table" ? "leaderboard" : route;
   return PUBLIC_ROUTE_SCREENS.has(screen) ? { screen, playerId: "" } : { screen: "dashboard", playerId: "" };
 }
 
@@ -202,6 +203,7 @@ export function appRouteFor(screen, playerId = "", profileTab = "overview") {
     return `#player/${encodeURIComponent(String(playerId).trim())}${tab === 'overview' ? '' : '/' + tab}`;
   }
   if (screen === "playerstats") return "#players";
+  if (screen === "table") return "#leaderboard";
   return `#${PUBLIC_ROUTE_SCREENS.has(screen) ? screen : "dashboard"}`;
 }
 
