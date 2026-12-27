@@ -22,22 +22,22 @@
       document.documentElement.dir = savedLanguage === "ar" ? "rtl" : "ltr";
     } catch {}
   </script>
-  <link rel="icon" href="./icon.svg?v=500433" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=500433" />
-  <link rel="manifest" href="./manifest.json?v=500433" />
-  <link rel="stylesheet" href="./styles.css?v=500433" />
+  <link rel="icon" href="./icon.svg?v=500434" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=500434" />
+  <link rel="manifest" href="./manifest.json?v=500434" />
+  <link rel="stylesheet" href="./styles.css?v=500434" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent" data-i18n="skip">Skip to content</a>
 
 <header class="topbar" id="topbar">
   <a class="brand" href="#mainContent" aria-label="Futbolista home" data-i18n-aria="homeAria">
-    <span class="appicon" aria-hidden="true"><img src="./icon.svg?v=500433" alt="" /></span>
+    <span class="appicon" aria-hidden="true"><img src="./icon.svg?v=500434" alt="" /></span>
     <span class="brandtxt"><span class="title">Futbolista</span></span>
   </a>
   <div class="topbar-actions">
     <button id="btnLanguage" type="button" class="btn btn-quiet btn-compact language-btn" aria-label="Switch language to Arabic" data-i18n-aria="languageAria"><span aria-hidden="true">文</span><span data-i18n="language">العربية</span></button>
-    <button id="btnAccount" type="button" class="btn btn-quiet btn-compact account-button hidden" aria-label="Account" data-i18n-aria="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span class="account-button-label" data-i18n="account">Account</span></button>
+    <button id="btnMore" type="button" class="btn btn-quiet btn-compact more-button" aria-label="More" data-i18n-aria="moreTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span class="more-button-label" data-i18n="moreTitle">More</span></button>
     <button id="btnAdminLogin" type="button" class="btn btn-quiet btn-compact"><span aria-hidden="true">⌁</span><span data-i18n="adminLogin">Admin Login</span></button>
     <button id="btnExportTop" type="button" class="btn btn-quiet btn-compact" data-admin="1"><span aria-hidden="true">↓</span><span data-i18n="export">Export</span></button>
   </div>
@@ -47,28 +47,33 @@
 <main id="mainContent" class="app" tabindex="-1">
   <aside id="connectivityBanner" class="connectivity-banner" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M2 8c5-4 15-4 20 0M5 12c4-3 10-3 14 0M9 16c2-1 4-1 6 0M12 20h.01"/></svg><span data-i18n="offlineNotice">No internet connection</span></aside>
   <section id="screen-dashboard" class="screen" aria-labelledby="dashboardTitle">
-    <header class="screen-intro dashboard-intro">
-      <div><h1 id="dashboardTitle" data-i18n="dashboardTitle">Pickup Stats</h1><p id="homeGreeting" class="home-greeting"></p></div>
+    <header class="screen-intro dashboard-intro home-overview">
+      <div class="home-overview-copy">
+        <div class="eyebrow" data-i18n="matchdayHub">Matchday hub</div>
+        <h1 id="dashboardTitle" data-i18n="dashboardTitle">Pickup Stats</h1>
+        <p id="homeGreeting" class="home-greeting"></p>
+        <div id="homePeriod" class="home-period"></div>
+      </div>
       <div class="season-strip" aria-label="Season summary" data-i18n-aria="seasonSummary"><div><strong id="seasonMatches">—</strong><span data-i18n="matches">Matches</span></div><div><strong id="seasonPlayers">—</strong><span data-i18n="players">Players</span></div></div>
     </header>
-    <div id="pinnedPlayer" class="pinned-player hidden"></div>
-    <section id="homeLatest" class="home-latest" aria-live="polite"></section>
     <section id="homeTraining" class="home-training hidden" aria-live="polite"></section>
-    
-
+    <div id="pinnedPlayer" class="pinned-player hidden"></div>
+    <article class="card potm-card potm-featured" id="playerOfMonthCard">
+      <div class="card-heading"><div><div class="eyebrow" data-i18n="monthlyAward">Monthly award</div><h2 data-i18n="playerMonth">Player of the Month</h2></div><span id="playerOfMonthMonth" class="status-pill">—</span></div>
+      <div id="playerOfMonthList" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingMonthly">Loading monthly rankings…</div>
+    </article>
+    <article class="card metric-card scorers-card contributors-podium-card">
+      <div class="card-heading"><div><div class="eyebrow" data-i18n="playmakers">Playmakers</div><h2 data-i18n="topContributors">Top Contributors</h2></div><button class="dashboard-ranking-link" type="button" data-ranking-open="contributions" data-i18n="viewRanking">View ranking</button></div>
+      <div id="dashTopScorers" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingContributors">Loading contributors…</div>
+    </article>
     <div class="dashboard-award-grid">
-    <article id="dashboardMotm" class="card motm-spotlight hidden"></article>
-    <article id="dashboardVoting" class="card mvp-voting hidden"></article>
-    <article id="dashboardAwardRanking" class="card award-ranking hidden"></article>
+      <article id="dashboardMotm" class="card motm-spotlight hidden"></article>
+      <article id="dashboardVoting" class="card mvp-voting hidden"></article>
+      <article id="dashboardAwardRanking" class="card award-ranking hidden"></article>
     </div>
     <section id="dashboardTrends" class="headline-trends hidden"></section>
     <div class="dashboard-grid dashboard-feature-grid">
       <article class="card feature-card form-card"><div class="card-heading"><div><h2 data-i18n="inForm">In Form Players</h2></div><span class="status-pill live"><span aria-hidden="true"></span><span data-i18n="last5">Last 5</span></span></div><p class="subnote" data-i18n="formFormula">Win = 1 · Draw = 0.5 · Loss = 0</p><div id="inFormList" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingForm">Loading form…</div></article>
-      <article class="card feature-card potm-card"><div class="card-heading"><div><div class="eyebrow" data-i18n="monthlyAward">Monthly award</div><h2 data-i18n="playerMonth">Player of the Month</h2></div><span id="playerOfMonthMonth" class="status-pill">—</span></div><div id="playerOfMonthList" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingMonthly">Loading monthly rankings…</div></article>
-    </div>
-    <div class="dashboard-grid dashboard-metric-grid">
-      <article class="card metric-card scorers-card"><div class="card-heading"><h2 data-i18n="topContributors">Top Contributors</h2><span class="metric-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 5h-5L8 11Zm0-5v5m4 3 4-2m-5.5 7 2.5 4m-7.5-4L7 20m1-9L4 9"/></svg></span></div><div id="dashTopScorers" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingContributors">Loading contributors…</div><button class="dashboard-ranking-link" type="button" data-ranking-open="contributions" data-i18n="viewRanking">View ranking</button></article>
-      <article class="card metric-card streak-card"><div class="card-heading"><h2 data-i18n="bestStreak">Best Current Streak</h2><span class="metric-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19v-4M12 19v-8M19 19V5M4 8l5-4 5 3 6-5"/></svg></span></div><div id="dashTopStreaks" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingStreaks">Loading streaks…</div><button class="dashboard-ranking-link" type="button" data-ranking-open="curStreak" data-i18n="viewRanking">View ranking</button></article>
       <article class="card metric-card win-card"><div class="card-heading"><h2 data-i18n="bestWinPct">Best Win %</h2><span class="metric-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9Zm4 0v5h5a7 7 0 0 0-5-5Z"/></svg></span></div><div id="dashTopWinPct" class="list skeleton-list" aria-live="polite" aria-busy="true" data-i18n="loadingPct">Loading percentages…</div><button class="dashboard-ranking-link" type="button" data-ranking-open="winPct" data-i18n="viewRanking">View ranking</button></article>
     </div>
   </section>
@@ -243,7 +248,7 @@
   <button type="button" class="navbtn" data-nav="leaderboard"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3c0 4-2.4 6-4 6S8 11 8 7V4Z"/><path d="M8 6H5v1a4 4 0 0 0 4 4M16 6h3v1a4 4 0 0 1-4 4M12 13v4M9 20h6M10 17h4"/></svg></span><span class="txt" data-i18n="navRankings">Rankings</span></button>
   <button type="button" class="navbtn" data-nav="playerstats"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M3.5 19c.5-3.3 2.3-5 5.5-5s5 1.7 5.5 5M14 15c.8-.7 1.8-1 3-1 2.3 0 3.7 1.3 4 4"/></svg></span><span class="txt" data-i18n="navPlayers">Players</span></button>
   <button type="button" class="navbtn" data-nav="history"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><span class="txt" data-i18n="navMatches">Matches</span></button>
-  <button type="button" class="navbtn" data-nav="more"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span><span class="txt" data-i18n="navMore">More</span></button>
+  <button type="button" class="navbtn navbtn-profile" data-nav="profile"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span class="txt" data-i18n="navMyProfile">My Profile</span></button>
 </div><span class="nav-scroll-hint" aria-hidden="true">›</span></div></nav>
 
 <div id="loginModal" class="modal-backdrop hidden" role="presentation">
@@ -298,6 +303,6 @@
 
 <div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="routeStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=500433"></script>
+<script type="module" src="./app.js?v=500434"></script>
 </body>
 </html>

@@ -11,20 +11,25 @@ const rows=[
   {p:{id:'d',name:'Dormant'},s:{goals:0,assists:0}},
 ];
 
-test('Top Contributors shows goals, assists and the G+A total with tied ranks',()=>{
+test('Top Contributors renders a podium with goals, assists and the G+A total',()=>{
   const html=renderTopContributors(rows.slice(0,3),'en');
+  assert.match(html,/contrib-podium cols-3/);
+  assert.equal((html.match(/class="contrib-card/g)||[]).length,3);
   assert.match(html,/Ali/);
-  assert.match(html,/3 goals · 4 assists/i);
-  assert.match(html,/contributor-total"><strong>7<\/strong>/);
-  assert.match(html,/5 goals · 1 assists/i);
+  assert.match(html,/3 Goals/);
+  assert.match(html,/4 Assists/);
+  assert.match(html,/contribution-total"><strong>7<\/strong>/);
+  assert.match(html,/5 Goals/);
+  assert.match(html,/1 Assists/);
   assert.ok(html.includes(translate('en','contributionTotal')));
-  const ranks=[...html.matchAll(/scoring-leader-rank" aria-hidden="true">(\d+)/g)].map(m=>m[1]);
-  assert.deepEqual(ranks,['1','2','2']);
+  assert.match(html,/contribution-avatar/);
+  assert.match(html,/data-open-player="a"/);
+  const ranks=[...html.matchAll(/contrib-rank" aria-hidden="true">(\d+)</g)].map(m=>m[1]);
+  assert.deepEqual(ranks,['2','1','2']);
   const zero=renderTopContributors([{p:{id:'z',name:'Zero'},s:{goals:0,assists:0}}],'ar');
-  assert.match(zero,/scoring-leader-rank" aria-hidden="true">—/);
-  assert.match(zero,/0 الأهداف · 0 الصناعات/);
+  assert.match(zero,/contrib-rank" aria-hidden="true">—/);
+  assert.match(zero,/0 الأهداف/);
 });
-
 test('Home replaces Top Scorers with Top Contributors sorted by goals + assists, top three',()=>{
   const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
   assert.doesNotMatch(app,/renderScoringLeaders\(/);
@@ -38,24 +43,29 @@ test('Home replaces Top Scorers with Top Contributors sorted by goals + assists,
   assert.match(app,/\["goals",\s*"contributions",\s*"curStreak",\s*"winPct"\]|'goals','contributions','curStreak','winPct'/);
 });
 
-test('Home removes the quick-action tiles and keeps all destinations in the bottom dock',()=>{
+test('Home removes quick-action tiles and the bottom dock ends with My Profile, not More',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.doesNotMatch(html,/homeQuickActions|class="home-action"/);
   const dock=html.slice(html.indexOf('<nav class="bottomnav"'),html.indexOf('</nav>',html.indexOf('<nav class="bottomnav"')));
   assert.equal((dock.match(/class="navbtn/g)||[]).length,5);
-  for(const nav of ['dashboard','leaderboard','playerstats','history','more']) assert.ok(dock.includes(`data-nav="${nav}"`));
-});
-
-test('latest match card omits scorer chips and the secondary All matches action',()=>{
+  for(const nav of ['dashboard','leaderboard','playerstats','history','profile']) assert.ok(dock.includes(`data-nav="${nav}"`));
+  assert.ok(!dock.includes('data-nav="more"'));
+  assert.match(html,/data-i18n="navMyProfile">My Profile/);
+  assert.equal(translate('ar','navMyProfile'),'حسابي');
   const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-  const fn=app.slice(app.indexOf('function renderHomeLatest() {'),app.indexOf('function renderHomeTraining() {'));
-  assert.doesNotMatch(fn,/home-scorer|home-latest-scorers/);
-  assert.doesNotMatch(fn,/homeAllMatches/);
-  assert.match(fn,/data-open-match=/);
-  assert.match(fn,/t\("matchDetails"\)/);
-  assert.equal((fn.match(/class="btn /g)||[]).length,1);
+  assert.match(app,/function openMyProfile\(\)/);
+  assert.match(app,/if \(target === 'profile'\) \{ openMyProfile\(\); return; \}/);
+  assert.match(app,/\$\("btnMore"\)\?\.addEventListener\("click", \(\) => \{ showScreen\('more'\); setActiveNav\('more'\); \}\)/);
 });
-
+test('Latest Match card is removed from Home; results live in Matches',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/homeLatest/);
+  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  assert.doesNotMatch(app,/function renderHomeLatest\(/);
+  const dash=app.slice(app.indexOf('function renderDashboard() {'),app.indexOf('function homeFocusPlayer()'));
+  assert.doesNotMatch(dash,/renderHomeLatest/);
+  assert.match(html,/data-nav="history"/);
+});
 test('Notable streaks use a compact two-column grid with player, type and value only — no dates',()=>{
   const hl=readFileSync(new URL('../highlights.js',import.meta.url),'utf8');
   const compact=hl.slice(hl.indexOf('function compactTrendCard('),hl.indexOf('function sync()'));
@@ -69,11 +79,12 @@ test('Notable streaks use a compact two-column grid with player, type and value 
   assert.equal(translate('en','headlineStreaks'),'Notable streaks');
 });
 
-test('unlinked personalization prompt stays compact and keeps both actions',()=>{
+test('unlinked users see no personalization card on Home; pinned and linked cards remain player-focused',()=>{
   const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-  const fn=app.slice(app.indexOf('function renderPinnedPlayer() {'),app.indexOf('function renderHomeLatest() {'));
-  assert.doesNotMatch(fn,/home-personal-empty[\s\S]{0,220}<div class="eyebrow"/);
-  assert.match(fn,/home-personal-empty-copy/);
-  assert.match(fn,/data-home-go="playerstats"/);
-  assert.match(fn,/data-more-target="account"/);
+  const fn=app.slice(app.indexOf('function renderPinnedPlayer() {'),app.indexOf('function renderHomeTraining() {'));
+  assert.match(fn,/if \(!player\) \{\s*box\.classList\.add\("hidden"\);\s*box\.replaceChildren\(\);\s*return;\s*\}/);
+  assert.doesNotMatch(fn,/home-personal-empty/);
+  assert.match(fn,/home-personal-card/);
+  assert.match(fn,/data-open-player="\$\{esc\(id\)\}"/);
+  assert.match(app,/function homeFocusPlayer\(\) \{[^}]*pinnedPlayerId \|\| linkedPlayerId/);
 });

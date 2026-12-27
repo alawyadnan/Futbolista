@@ -2582,3 +2582,152 @@ h1,h2,h3,.title{letter-spacing:-.032em}
   .trend-grid-compact .trend-type{font-size:9.5px}
   .contributor-name small{font-size:10px}
 }
+
+/* ==========================================================================
+   500434 — Home 2027 visual upgrade & navigation refresh
+   Player-focused Home: featured Player of the Month, a top-three contributors
+   podium, compact streaks and focused season achievements. Removes the Latest
+   Match card. Header More control, bottom My Profile destination.
+   ========================================================================== */
+
+/* Header More control*/
+.topbar .more-button{padding:0 11px}
+.topbar .more-button svg{width:19px;height:19px;fill:currentColor;stroke:none}
+.topbar .more-button-label{font-weight:650}
+
+/* Home overview */
+.home-overview{align-items:end;gap:14px;margin-bottom:14px}
+.home-overview-copy{min-width:0}
+.home-overview .eyebrow{margin-bottom:7px}
+.home-overview h1{font-size:clamp(2rem,7vw,2.7rem);font-weight:840;letter-spacing:-.05em;line-height:1.02}
+.home-overview .home-greeting{margin-top:5px;color:var(--muted);font-size:12.5px;font-weight:600}
+.home-period{margin-top:9px}
+.home-period .period-control{gap:8px;min-height:0;font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.home-period .period-control .select{min-height:34px;width:auto;padding:0 28px 0 11px;border-radius:999px;border-color:var(--stroke);background:var(--surface);font-size:12px;font-weight:700;color:var(--ink-2);letter-spacing:0;text-transform:none}
+.home-overview .season-strip{border-radius:18px;border-color:var(--stroke);background:linear-gradient(160deg,rgba(46,224,138,.11),var(--surface) 62%)}
+.home-overview .season-strip>div{min-width:78px;padding:10px 13px}
+.home-overview .season-strip strong{font-size:1.55rem;letter-spacing:-.05em;color:var(--ink)}
+.home-overview .season-strip span{color:#8de5b6;font-size:8.5px;letter-spacing:.14em}
+
+/* Upcoming training only when available */
+.home-training .home-training-card{border-radius:16px;border-color:rgba(94,168,255,.3);background:linear-gradient(140deg,rgba(94,168,255,.12),var(--surface) 62%);padding:13px 14px}
+.home-training .card-heading h2{font-size:1.05rem;font-weight:800;letter-spacing:-.03em}
+
+/* Featured Player of the Month */
+.potm-featured{margin-bottom:12px;padding:16px;border-radius:20px;border-color:rgba(242,199,92,.24);background:linear-gradient(155deg,rgba(242,199,92,.13),rgba(18,26,24,.96) 52%),var(--surface)}
+.potm-featured .card-heading{align-items:center;margin-bottom:10px}
+.potm-featured .eyebrow{color:#ffd77a}
+.potm-featured .eyebrow::before{background:var(--yellow)}
+.potm-featured .card-heading h2{font-size:16px;font-weight:780;letter-spacing:-.025em}
+.potm-featured .status-pill{border-color:rgba(242,199,92,.28);background:rgba(242,199,92,.1);color:#ffdf94}
+#playerOfMonthList{gap:0}
+.month-winner{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;width:100%;padding:10px 2px;border:0;border-top:1px solid rgba(242,199,92,.13);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.month-winner.is-winner{border-top:0;padding:4px 0 13px}
+.month-winner .month-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;border:1px solid var(--stroke-strong);background:var(--surface-2);color:var(--ink-2);font-size:11.5px;font-weight:750}
+.month-winner.is-winner .month-avatar{width:60px;height:60px;flex-basis:60px;border:1.5px solid rgba(242,199,92,.6);background:rgba(242,199,92,.12);color:#ffe8ae;font-size:17px;font-weight:820;box-shadow:0 0 0 4px rgba(242,199,92,.07)}
+.month-winner-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.month-winner-name{display:flex;align-items:center;gap:6px;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.015em}
+.month-winner.is-winner .month-winner-name{font-size:1.28rem;font-weight:820;letter-spacing:-.035em}
+.month-winner-name bdi{overflow-wrap:anywhere;line-height:1.25}
+.month-rank{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:10px;font-weight:750}
+.month-winner-meta{color:var(--muted);font-size:10.5px;font-weight:550;line-height:1.4}
+.month-winner-meta b{color:var(--ink-2);font-weight:700}
+.month-winner-score{display:flex;align-items:baseline;gap:2px;white-space:nowrap}
+.month-winner-score strong{font-size:20px;font-weight:820;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.month-winner.is-winner .month-winner-score strong{font-size:2rem;color:#ffd77a}
+.month-winner-score small{font-size:10px;font-weight:650;color:var(--muted)}
+#playerOfMonthList .dashboard-ranking-link,.potm-featured .btn{color:#ffd77a}
+
+/* Top three contributors podium */
+.contributors-podium-card{margin-bottom:12px;padding:16px;border-radius:20px;border-color:rgba(46,224,138,.24);background:linear-gradient(165deg,rgba(46,224,138,.11),rgba(13,22,20,.97) 48%),var(--surface)}
+.contributors-podium-card .card-heading{align-items:center;margin-bottom:12px}
+.contributors-podium-card .card-heading h2{font-size:16.5px;font-weight:800;letter-spacing:-.03em}
+.contributors-podium-card .dashboard-ranking-link{padding:0;font-size:11.5px}
+.contrib-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px}
+.contrib-podium.cols-1{grid-template-columns:minmax(0,1fr)}
+.contrib-podium.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.contrib-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:14px 6px 12px;border:1px solid var(--stroke);border-radius:16px;background:rgba(8,14,20,.55);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.contrib-card.featured{border-color:rgba(46,224,138,.5);background:linear-gradient(180deg,rgba(46,224,138,.17),rgba(9,16,18,.72) 72%);padding-top:18px;padding-bottom:15px;box-shadow:0 12px 30px -18px rgba(46,224,138,.55)}
+.contrib-rank{position:absolute;top:8px;inset-inline-start:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.08);color:var(--ink-2);font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.contrib-card.featured .contrib-rank{background:var(--green);color:var(--accent-ink)}
+.contrib-card .contribution-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:1.5px solid var(--stroke-strong);background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:750}
+.contrib-card.featured .contribution-avatar{width:58px;height:58px;flex-basis:58px;border-color:rgba(46,224,138,.65);background:rgba(46,224,138,.14);color:#c5ffe1;font-size:16px;font-weight:800}
+.contrib-name{max-width:100%;font-size:12px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.contrib-name bdi{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.contrib-card.featured .contrib-name{font-size:13px;font-weight:780}
+.contribution-total{display:flex;flex-direction:column;align-items:center;line-height:1}
+.contribution-total strong{font-size:26px;font-weight:840;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.contrib-card.featured .contribution-total strong{font-size:32px;color:var(--green)}
+.contribution-total small{margin-top:3px;color:var(--muted);font-size:8.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.contrib-split{display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9.5px;font-weight:600;line-height:1.35}
+.contrib-card.featured .contrib-split{color:var(--ink-2)}
+#dashTopScorers{display:block}
+
+/* Notable streaks: compact sporty tiles */
+.headline-trends .section-heading h2{font-size:13px;font-weight:760;letter-spacing:-.01em;color:var(--ink)}
+.trend-grid-compact .trend-card{position:relative;border-color:var(--stroke);background:linear-gradient(160deg,rgba(46,224,138,.07),var(--surface) 58%);overflow:hidden}
+.trend-grid-compact .trend-card::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:2px;background:var(--green)}
+.trend-grid-compact .trend-card.gold,.trend-grid-compact .trend-card.caution{background:linear-gradient(160deg,rgba(242,199,92,.08),var(--surface) 58%)}
+.trend-grid-compact .trend-card.gold::before,.trend-grid-compact .trend-card.caution::before{background:var(--yellow)}
+.trend-grid-compact .trend-number{font-size:1.7rem}
+.trend-grid-compact .trend-type{font-size:10px;font-weight:650;color:var(--ink-2)}
+
+/* Season achievements: focused, no duplicate streak card */
+#screen-dashboard .dashboard-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:0}
+#screen-dashboard .dashboard-feature-grid .form-card{border-color:var(--stroke);background:linear-gradient(160deg,rgba(94,168,255,.07),var(--surface) 55%)}
+#screen-dashboard .dashboard-feature-grid .win-card{border-color:var(--stroke);background:linear-gradient(160deg,rgba(183,243,107,.07),var(--surface) 55%)}
+#screen-dashboard .dashboard-feature-grid .card-heading h2{font-size:13.5px;font-weight:780;letter-spacing:-.02em}
+#screen-dashboard .dashboard-feature-grid .card-heading{margin-bottom:8px}
+#screen-dashboard .dashboard-feature-grid .subnote{font-size:10px;margin-bottom:8px}
+#screen-dashboard .dashboard-feature-grid .leader-row,.contributor-row{gap:8px}
+#screen-dashboard .dashboard-feature-grid .status-pill{padding:5px 7px;font-size:8.5px}
+#screen-dashboard .dashboard-feature-grid .item{padding:10px 11px;border-radius:12px}
+#screen-dashboard .dashboard-feature-grid .item .name{font-size:12.5px;font-weight:700}
+#screen-dashboard .dashboard-feature-grid .item .meta{font-size:10.5px;color:var(--muted);line-height:1.45}
+
+/* Award sections: distinct treatments, quieter chrome */
+#screen-dashboard .dashboard-award-grid{gap:10px}
+#screen-dashboard .motm-spotlight{padding:16px}
+#screen-dashboard .mvp-voting,#screen-dashboard .award-ranking{padding:16px;border-radius:18px}
+#screen-dashboard .headline-trends{margin-bottom:12px}
+
+/* Bottom dock: My Profile emphasis */
+.navbtn-profile .ico svg{stroke-width:1.9}
+.navbtn-profile.active{background:rgba(46,224,138,.14)}
+
+@media(max-width:640px){
+  .home-overview{gap:10px}
+  .home-overview .season-strip>div{min-width:64px;padding:8px 10px}
+  .home-overview .season-strip strong{font-size:1.3rem}
+  .home-overview .season-strip span{font-size:8px}
+  .potm-featured,.contributors-podium-card{padding:14px;border-radius:18px}
+  .month-winner.is-winner .month-avatar{width:54px;height:54px;flex-basis:54px;font-size:16px}
+  .month-winner.is-winner .month-winner-name{font-size:1.18rem}
+  .month-winner.is-winner .month-winner-score strong{font-size:1.8rem}
+  .contrib-card{padding:13px 5px 11px;border-radius:15px}
+  .contrib-card.featured{padding-top:16px;padding-bottom:14px}
+  .contrib-card .contribution-avatar{width:42px;height:42px;flex-basis:42px}
+  .contrib-card.featured .contribution-avatar{width:52px;height:52px;flex-basis:52px}
+  .contribution-total strong{font-size:23px}
+  .contrib-card.featured .contribution-total strong{font-size:29px}
+  .contrib-name{font-size:11.5px}
+  .contrib-split{font-size:9px}
+  .more-button-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+}
+@media(max-width:350px){
+  .contrib-split span:last-child{display:none}
+  .contrib-card{padding-inline:4px}
+  .contribution-total strong{font-size:21px}
+  .contrib-card.featured .contribution-total strong{font-size:26px}
+}
+
+/* 500434: keep the contributors card heading on one line and turn its ranking
+   action into a quiet inline link; make the POTM "past months" control quiet too. */
+.contributors-podium-card .card-heading{gap:10px}
+.contributors-podium-card .card-heading h2{white-space:nowrap}
+.contributors-podium-card .dashboard-ranking-link{display:inline-flex;align-items:center;width:auto;min-height:0;margin:0;padding:6px 2px;border:0;border-radius:0;background:none;color:var(--green);font-size:11.5px;font-weight:700;white-space:nowrap}
+.contributors-podium-card .dashboard-ranking-link:hover{background:none;border:0;color:#8ff5bf}
+#playerOfMonthList>.btn{width:auto;min-height:32px;margin-top:8px;padding:0 2px;border:0;border-radius:0;background:none;color:#ffd77a;font-size:11.5px;font-weight:700}
+#playerOfMonthList>.btn:hover{background:none;color:#ffe4a0}
+#playerOfMonthList [data-toggle-past-months]{min-height:32px;padding:0 2px;margin:0;border:0;border-radius:0;background:none;color:#ffd77a;font-size:11.5px;font-weight:700;box-shadow:none}
+#playerOfMonthList [data-toggle-past-months]:hover{background:none;border:0;color:#ffe4a0}

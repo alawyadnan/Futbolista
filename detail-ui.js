@@ -1,6 +1,6 @@
-import { translate, countText } from './i18n.js?v=500433';
-import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500433';
-import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500433';
+import { translate, countText } from './i18n.js?v=500434';
+import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500434';
+import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500434';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const percentage = (value, total) => total > 0 ? Math.min(100, Math.max(0, value / total * 100)) : 0;
@@ -71,18 +71,23 @@ export function renderScoringLeaders(rows, language) {
 
 export function renderTopContributors(rows, language) {
   const total = row => (Number(row.s.goals) || 0) + (Number(row.s.assists) || 0);
-  const maximum = Math.max(1, ...rows.map(total));
   const tr = key => translate(language, key);
-  return rows.map((row, index) => {
-    const goals = Number(row.s.goals) || 0, assists = Number(row.s.assists) || 0, combined = goals + assists;
-    const avatar = buildPlayerAvatar(row.p.name);
-    const rank = combined > 0 ? rows.findIndex(item => total(item) === combined) + 1 : '—';
-    return `<button type="button" class="scoring-leader contributor-row ${index === 0 && combined > 0 ? 'featured' : ''}" data-open-player="${esc(row.p.id)}">
-      <span class="scoring-leader-rank" aria-hidden="true">${rank}</span><span class="contribution-avatar" data-avatar-tone="${avatar.tone}" aria-hidden="true">${esc(avatar.initials)}</span>
-      <span class="contributor-name"><bdi dir="auto">${esc(row.p.name)}</bdi><small>${goals} ${esc(tr('goals'))} · ${assists} ${esc(tr('assists'))}</small></span>
-      <span class="contributor-total"><strong>${combined}</strong><small>${esc(tr('contributionTotal'))}</small></span>
-      <span class="scoring-leader-track" aria-hidden="true"><i style="width:${percentage(combined, maximum)}%"></i></span></button>`;
-  }).join('');
+  const cards = rows.map(row => ({ row, combined: total(row) }));
+  const rankFor = card => card.combined > 0 ? rows.findIndex(item => total(item) === card.combined) + 1 : '—';
+  const order = cards.length >= 3 ? [cards[1], cards[0], cards[2]] : cards.length === 2 ? [cards[1], cards[0]] : cards;
+  return `<div class="contrib-podium cols-${cards.length}">` + order.map(({ row, combined }) => {
+    const goals = Number(row.s.goals) || 0, assists = Number(row.s.assists) || 0;
+    const avatar = buildPlayerAvatar(row.p.name), rank = rankFor({ combined });
+    const featured = rank === 1 && combined > 0;
+    return `<button type="button" class="contrib-card ${featured ? 'featured' : ''}" data-open-player="${esc(row.p.id)}">
+      <span class="contrib-rank" aria-hidden="true">${rank}</span>
+      <span class="contribution-avatar" data-avatar-tone="${avatar.tone}" aria-hidden="true">${esc(avatar.initials)}</span>
+      <span class="contrib-name"><bdi dir="auto">${esc(row.p.name)}</bdi></span>
+      <span class="contribution-total"><strong>${combined}</strong><small>${esc(tr('contributionTotal'))}</small></span>
+      <span class="contrib-split"><span>${goals} ${esc(tr('goals'))}</span><span>${assists} ${esc(tr('assists'))}</span></span>
+      <span class="sr-only">${esc(tr('openProfileAction'))}</span>
+    </button>`;
+  }).join('') + `</div>`;
 }
 
 export function toggleComparisonPick(ids, id, players) {

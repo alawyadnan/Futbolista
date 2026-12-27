@@ -1,4 +1,4 @@
-import { nativeLinkRoute, shareWasCancelled } from './platform-utils.js?v=500433';
+import { nativeLinkRoute, shareWasCancelled } from './platform-utils.js?v=500434';
 
 export function isNativeApp() {
   return globalThis.Capacitor?.isNativePlatform?.() === true;

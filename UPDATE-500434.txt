@@ -1,0 +1,34 @@
+Futbolista 500434 — Home visual upgrade & navigation refresh
+2026-12-28. Staging / internal TestFlight only. No production deployment.
+
+Navigation
+- Bottom dock: Home, Rankings, Players, Matches, My Profile (حسابي). More removed
+  from the dock and moved to the top header, replacing the old account shortcut.
+- My Profile: linked users open their own player profile (active tab retained);
+  unlinked users land in the account screen's sign-in / player-linking flow.
+- Header More opens the More hub (account, awards, training, admin, about);
+  admin sees Manage players / Match entry / Settings. Login/logout untouched.
+
+Home
+- Removed the entire Latest Match card (results and details stay in Matches).
+- New hierarchy: compact season overview with season selector, upcoming training
+  only when available, Featured Player of the Month, Top Contributors podium,
+  Notable Streaks, then season achievements (awards + In Form + Best Win %).
+- Featured POTM card: large gold-ringed player avatar/photo, score out of 10,
+  compact 2nd/3rd rows and a quiet past-months link.
+- Top Contributors: premium top-three podium (2-1-3 layout) with player photos/
+  initials, G+A totals and goals/assists split; goals+assists sort and season
+  filter unchanged; "View ranking" opens Rankings by contributions.
+- Removed duplicate "Best Current Streak" home card (Notable Streaks covers it;
+  ranking data unchanged). Removed unlinked "Make it yours" card from Home;
+  linked/pinned compact player card remains. Pinning/linking still work.
+- Achievement cards restyled; notable streaks stay compact two-column with no
+  dates; reduced generic containers/badges/borders.
+
+Validation
+- node --test test/*.test.js — 386 passing.
+- Staging-18 browser verification (390x844, synthetic data, EN + AR, 0 overflow):
+  dock labels, header More, Home sections, season filter shared with Rankings,
+  unlinked My Profile -> account sign-in, linked member My Profile -> player
+  profile, admin More -> admin hub, admin My Profile -> account.
+- Screenshots: docs/screenshots-500434/{before,after}/ (EN/AR top + full).

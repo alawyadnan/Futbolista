@@ -1,4 +1,4 @@
-import { attackStats } from './data-engine.js?v=500433';
+import { attackStats } from './data-engine.js?v=500434';
 
 function playerParticipations(model, playerId) {
   return model?.byPlayer?.get(String(playerId ?? "").trim()) || [];

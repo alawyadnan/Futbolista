@@ -1,12 +1,12 @@
 {
-  "release": "500433",
+  "release": "500434",
   "firebaseSDK": "10.12.2",
   "appId": "live.ftbll.futbolista",
   "remoteJavaScript": false,
   "outputs": [
     {
       "path": "www/app.bundle.js",
-      "bytes": 695789,
+      "bytes": 694462,
       "imports": [
         {
           "path": "www/chunks/bridge-SKQJBI3G.js",
