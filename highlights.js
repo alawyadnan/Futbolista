@@ -1,7 +1,7 @@
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { computeTrends, selectHeadlineTrends, selectProfileTrends, summarizeAwards } from './highlights-engine.js?v=500432';
-import { buildPlayerAvatar } from './ux-utils.js?v=500432';
-import { buildAwardStatistics, rankAwardRows } from './award-statistics.js?v=500432';
+import { computeTrends, selectHeadlineTrends, selectProfileTrends, summarizeAwards } from './highlights-engine.js?v=500433';
+import { buildPlayerAvatar } from './ux-utils.js?v=500433';
+import { buildAwardStatistics, rankAwardRows } from './award-statistics.js?v=500433';
 
 export function createHighlights({ db, getModel, getProfileId, isAdmin, t, esc, notify }) {
   const $ = id => document.getElementById(id);
@@ -20,6 +20,14 @@ export function createHighlights({ db, getModel, getProfileId, isAdmin, t, esc, 
   const edit = trend => isAdmin() ? `<button type="button" class="btn btn-quiet trend-edit" data-hide-trend="${esc(trend.id)}" ${saving || !settingsReady ? 'disabled' : ''} aria-label="${esc(t('hideTrendAria',{name:name(trend.playerId),trend:text(trend)}))}">${esc(t('hideTrend'))}</button>` : '';
   function trendCard(trend, headline = false) {
     return `<article class="trend-card ${trend.tone}">${headline ? playerLink(trend.playerId) : ''}<div class="trend-fact" role="group" aria-label="${esc(text(trend))}"><span class="trend-number" aria-hidden="true">${trend.count}</span><div><strong aria-hidden="true">${esc(t(`trendLabel_${trend.type}`))}</strong><span>${esc(date(trend.startDate))} — ${esc(date(trend.endDate))}</span></div></div><div class="trend-card-actions"><button type="button" class="text-action" data-open-match="${esc(trend.endMatchKey)}">${esc(t('lastInStreak'))}</button>${edit(trend)}</div></article>`;
+  }
+  function compactTrendCard(trend) {
+    const value = buildPlayerAvatar(name(trend.playerId));
+    return `<article class="trend-card compact ${trend.tone}">
+      <button type="button" class="trend-player" data-open-player="${esc(trend.playerId)}"><span class="trend-avatar" data-avatar-tone="${value.tone}" aria-hidden="true">${esc(value.initials)}</span><bdi dir="auto">${esc(name(trend.playerId))}</bdi></button>
+      <div class="trend-fact" role="group" aria-label="${esc(text(trend))}"><strong class="trend-number" aria-hidden="true">${trend.count}</strong><span class="trend-type">${esc(t(`trendName_${trend.type}`))}</span></div>
+      ${isAdmin() ? `<div class="trend-card-actions">${edit(trend)}</div>` : ''}
+    </article>`;
   }
   function sync() {
     const model = getModel();
@@ -100,7 +108,7 @@ export function createHighlights({ db, getModel, getProfileId, isAdmin, t, esc, 
     // Fail closed when global moderation preferences cannot be read.
     const headlines = settingsReady ? selectHeadlineTrends(trends,hidden) : [];
     box.classList.toggle('hidden', !headlines.length);
-    box.innerHTML = headlines.length ? `<div class="section-heading"><h2>${esc(t('headlineStreaks'))}</h2></div><div class="trend-grid">${headlines.map(trend => trendCard(trend,true)).join('')}</div>` : '';
+    box.innerHTML = headlines.length ? `<div class="section-heading"><h2>${esc(t('headlineStreaks'))}</h2></div><div class="trend-grid trend-grid-compact">${headlines.map(trend => compactTrendCard(trend)).join('')}</div>` : '';
   }
   const click = async event => {
     const ranking = event.target.closest('[data-award-ranking]');

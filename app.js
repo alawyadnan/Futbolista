@@ -29,21 +29,21 @@ import {
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
   periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500432";
+} from "./data-engine.js?v=500433";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500432";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500432";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500432';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500432";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500432";
-import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500432";
-import { createCommunity } from "./community.js?v=500432";
-import { createHighlights } from "./highlights.js?v=500432";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500432";
-import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500432";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500432";
-import { observeConnectivity } from "./connectivity.js?v=500432";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderScoringLeaders, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500432';
+import { countText, directionFor, translate } from "./i18n.js?v=500433";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500433";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500433';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500433";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500433";
+import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500433";
+import { createCommunity } from "./community.js?v=500433";
+import { createHighlights } from "./highlights.js?v=500433";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500433";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500433";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500433";
+import { observeConnectivity } from "./connectivity.js?v=500433";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderTopContributors, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500433';
 
 import {
   appRouteFor,
@@ -69,7 +69,7 @@ import {
   parseAppRoute,
   playerNameKey,
   selectDisplayMonth
-} from "./ux-utils.js?v=500432";
+} from "./ux-utils.js?v=500433";
 
 
 /* =========================================================
@@ -758,7 +758,7 @@ document.addEventListener("DOMContentLoaded", () => {
       $('historyTitle')?.focus({preventScroll:true});
     }
     const ranking = event.target.closest?.('[data-ranking-open]');
-    if (ranking && ['goals','curStreak','winPct'].includes(ranking.dataset.rankingOpen)) {
+    if (ranking && ['goals','contributions','curStreak','winPct'].includes(ranking.dataset.rankingOpen)) {
       $('lbSort').value = ranking.dataset.rankingOpen;
       $('leaderboardSearch').value = '';
       showScreen('leaderboard'); setActiveNav('leaderboard');
@@ -1119,7 +1119,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500432").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500433").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -3240,65 +3240,25 @@ function renderDashboard() {
 
 
   /*
-    TOP SCORERS
+    TOP CONTRIBUTORS (goals + assists)
   */
 
-  const topGoals =
+  const topContributors =
     rows
       .slice()
       .sort(
-        (
-          a,
-          b
-        ) =>
-
-          (
-            b.s.goals
-            -
-            a.s.goals
-          )
-
-          ||
-
-          (
-            b.s.gpm
-            -
-            a.s.gpm
-          )
-
-          ||
-
-          String(
-            a.p.name || ""
-          )
-          .localeCompare(
-            String(
-              b.p.name || ""
-            )
-          )
-
+        (a, b) =>
+          ((b.s.goals || 0) + (b.s.assists || 0)) - ((a.s.goals || 0) + (a.s.assists || 0))
+          || (b.s.goals || 0) - (a.s.goals || 0)
+          || String(a.p.name || "").localeCompare(String(b.p.name || ""))
       )
-      .slice(
-        0,
-        3
-      );
+      .slice(0, 3);
 
-
-  if (
-    $("dashTopScorers")
-  ) {
-
-    $("dashTopScorers").innerHTML =
-      topGoals.length
-        ?
-        renderScoringLeaders(topGoals, language)
-
-        :
-
-        emptyState("⚽", t("noRanked"), t("noRankedLead"), true);
-
+  if ($("dashTopScorers")) {
+    $("dashTopScorers").innerHTML = topContributors.length
+      ? renderTopContributors(topContributors, language)
+      : emptyState("⚽", t("noRanked"), t("noRankedLead"), true);
   }
-
 
   /*
     CURRENT STREAK
@@ -4039,8 +3999,10 @@ function renderPinnedPlayer() {
     box.classList.remove("hidden");
     box.className = "pinned-player home-personal is-empty";
     box.innerHTML = `<article class="card home-personal-card home-personal-empty">
-      <div class="card-heading"><div><div class="eyebrow">${esc(t("homePersonal"))}</div><h2>${esc(t("makeItYours"))}</h2></div></div>
-      <p class="subnote">${esc(t("homePersonalEmpty"))}</p>
+      <div class="home-personal-empty-copy">
+        <strong>${esc(t("homePersonal"))}</strong>
+        <p class="subnote">${esc(t("homePersonalEmpty"))}</p>
+      </div>
       <div class="home-personal-actions">
         <button type="button" class="btn btn-primary btn-compact" data-home-go="playerstats">${esc(t("homeOpenPlayers"))}</button>
         ${communityEnabled ? `<button type="button" class="btn btn-quiet btn-compact" data-more-target="account">${esc(t("homeOpenAccount"))}</button>` : ''}
@@ -4083,21 +4045,15 @@ function renderHomeLatest() {
   }
   const outcomeA = match.scoreA > match.scoreB ? "winners" : match.scoreA < match.scoreB ? "losers" : "draw";
   const outcomeB = match.scoreB > match.scoreA ? "winners" : match.scoreB < match.scoreA ? "losers" : "draw";
-  const scorers = [...(match.scorersA || []), ...(match.scorersB || [])]
-    .filter(row => (row.normalGoals || 0) + (row.ownGoals || 0) > 0)
-    .sort((a, b) => ((b.normalGoals || 0) + (b.ownGoals || 0)) - ((a.normalGoals || 0) + (a.ownGoals || 0)));
-  const scorerLine = scorers.slice(0, 4).map(row => `<span class="home-scorer"><bdi dir="auto">${esc(playerName(row.playerId))}</bdi><b>${(row.normalGoals || 0) + (row.ownGoals || 0)}</b></span>`).join("");
   box.innerHTML = `<article class="card home-latest-card">
-    <div class="card-heading"><div><div class="eyebrow">${esc(t("latestMatch"))}</div><h2>${esc(formatMatchDate(match.date))}</h2></div><span class="status-pill live">${esc(t("latest"))}</span></div>
+    <div class="card-heading"><div><div class="eyebrow">${esc(t("latestMatch"))}</div><h2>${esc(formatMatchDate(match.date))}</h2></div></div>
     <button type="button" class="home-latest-score" data-open-match="${esc(match.matchKey)}" aria-label="${esc(t("matchDetails"))}">
       <span class="home-team ${outcomeA}"><small>${esc(t("teamA"))}</small><strong>${match.scoreA}</strong></span>
       <span class="home-latest-divider" aria-hidden="true">:</span>
       <span class="home-team ${outcomeB}"><small>${esc(t("teamB"))}</small><strong>${match.scoreB}</strong></span>
     </button>
-    ${scorerLine ? `<div class="home-latest-scorers">${scorerLine}</div>` : ""}
     <div class="home-latest-actions">
       <button type="button" class="btn btn-primary btn-compact" data-open-match="${esc(match.matchKey)}">${esc(t("matchDetails"))}</button>
-      <button type="button" class="btn btn-quiet btn-compact" data-home-go="history">${esc(t("homeAllMatches"))}</button>
     </div>
   </article>`;
 }

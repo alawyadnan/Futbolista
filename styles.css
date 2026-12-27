@@ -2487,3 +2487,98 @@ h1,h2,h3,.title{letter-spacing:-.032em}
 /* 500432: directory header action spacing on narrow phones */
 .directory-heading{row-gap:12px}
 .directory-heading>.btn{margin-top:2px}
+
+/* ==========================================================================
+   500433 — Home refinement
+   A calmer, denser Home: redundant navigation tiles removed, simplified
+   latest-match card, Top Contributors, compact two-column streaks, a smaller
+   personalization prompt and tighter vertical rhythm.
+   ========================================================================== */
+
+#screen-dashboard{padding-bottom:2px}
+.dashboard-intro{margin-bottom:10px}
+.dashboard-intro .home-greeting{margin-top:3px;font-size:12.5px}
+.dashboard-intro .season-strip>div{padding:9px 12px}
+.dashboard-intro .season-strip strong{font-size:1.4rem}
+
+/* Compact personalisation prompt (unlinked / no pinned player) */
+.pinned-player{margin-bottom:10px}
+.home-personal-card.home-personal-empty{display:flex;flex-direction:column;gap:9px;padding:12px 14px;border-color:var(--stroke);background:var(--surface);border-radius:16px}
+.home-personal-empty-copy strong{display:block;font-size:13.5px;font-weight:750;letter-spacing:-.01em;color:var(--ink)}
+.home-personal-empty-copy .subnote{margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
+.home-personal-empty .home-personal-actions{gap:6px;margin-top:0}
+.home-personal-empty .btn{min-height:34px;padding:0 11px;font-size:11.5px;border-radius:9px}
+.home-personal-card:not(.home-personal-empty){padding:14px}
+.home-personal-stats{margin-top:11px;padding-top:10px}
+.home-personal-stats strong{font-size:1.3rem}
+.home-personal-form{margin-top:10px}
+
+/* Simplified latest-match card */
+.home-latest{margin-bottom:10px}
+.home-latest-card{padding:14px;border-radius:18px}
+.home-latest-card .card-heading h2{margin:0;font-size:1.05rem;font-weight:750}
+.home-latest-score{margin:10px 0 0;padding:11px 8px;border-radius:14px}
+.home-latest-score .home-team strong{font-size:clamp(2rem,8.5vw,2.6rem)}
+.home-latest-actions{justify-content:flex-end;margin-top:10px}
+.home-latest-actions .btn{min-height:36px}
+.home-training{margin-bottom:10px}
+.home-training-card{padding:12px 14px;border-radius:16px}
+.home-training-card .subnote{margin:5px 0 9px;font-size:11.5px}
+
+/* Tighter cards on Home */
+#screen-dashboard .feature-card,#screen-dashboard .metric-card{min-height:0;padding:15px;border-radius:18px}
+#screen-dashboard .feature-card .card-heading,#screen-dashboard .metric-card .card-heading{margin-bottom:6px}
+#screen-dashboard .feature-card .subnote{margin:0 0 8px;font-size:11px}
+#screen-dashboard .card-heading h2{font-size:14.5px}
+#screen-dashboard .dashboard-grid{gap:10px}
+#screen-dashboard .dashboard-ranking-link{padding-top:8px;font-size:11.5px}
+#screen-dashboard .metric-symbol{width:26px;height:26px}
+#screen-dashboard .dashboard-award-grid{gap:10px;margin-bottom:10px}
+
+/* Top Contributors rows */
+.contributor-row.scoring-leader{min-height:58px;padding:7px 2px 12px;gap:9px}
+.contributor-row .contribution-avatar{width:34px;height:34px;flex:0 0 34px;font-size:11px}
+.contributor-row .scoring-leader-rank{min-width:14px;font-size:10.5px}
+.contributor-name{flex:1;min-width:0;display:grid;gap:2px}
+.contributor-name>bdi{font-size:13px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.contributor-name small{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contributor-total{display:grid;gap:1px;text-align:end;min-width:40px}
+.contributor-total strong{font-size:21px;line-height:1;font-weight:820;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.contributor-row.featured .contributor-total strong{color:var(--green)}
+.contributor-total small{font-size:8.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.contributor-row .scoring-leader-track{inset-inline:2px;bottom:2px;height:2px}
+
+/* Notable streaks: compact two-column grid, no dates */
+.headline-trends{margin:0 0 12px}
+.headline-trends .section-heading{margin:0 2px 8px}
+.headline-trends .section-heading h2{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--ink-2)}
+.trend-grid-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.trend-grid-compact .trend-card{display:flex;flex-direction:column;gap:7px;min-height:0;padding:10px 11px;border-radius:14px;border-color:var(--stroke);background:var(--surface);box-shadow:none}
+.trend-grid-compact .trend-card.gold,.trend-grid-compact .trend-card.caution{border-color:rgba(242,199,92,.28);background:var(--surface)}
+.trend-grid-compact .trend-player{display:flex;align-items:center;gap:7px;min-width:0;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:11.5px;font-weight:650;text-align:start;cursor:pointer}
+.trend-grid-compact .trend-avatar{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1px solid var(--stroke);background:var(--surface-2);color:var(--green);font-size:8.5px;font-weight:750}
+.trend-grid-compact .trend-player bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trend-grid-compact .trend-fact{display:flex;align-items:baseline;gap:6px;margin:0;min-width:0}
+.trend-grid-compact .trend-number{font-size:1.6rem;line-height:1;font-weight:820;letter-spacing:-.045em;color:var(--green);font-variant-numeric:tabular-nums}
+.trend-grid-compact .trend-card.gold .trend-number,.trend-grid-compact .trend-card.caution .trend-number{color:var(--yellow)}
+.trend-grid-compact .trend-type{font-size:10.5px;line-height:1.3;font-weight:600;color:var(--muted)}
+.trend-grid-compact .trend-card-actions{margin-top:0}
+.trend-grid-compact .trend-edit{min-height:28px!important;padding:0 8px;border-radius:8px;font-size:10px!important}
+
+@media(max-width:640px){
+  #screen-dashboard .feature-card,#screen-dashboard .metric-card{padding:14px;border-radius:16px}
+  .home-latest-card,.home-training-card{padding:13px}
+  .home-personal-card.home-personal-empty{padding:11px 13px}
+  .home-personal-stats strong{font-size:1.25rem}
+  .trend-grid-compact{gap:7px}
+  .trend-grid-compact .trend-card{padding:9px 10px;border-radius:13px}
+  .trend-grid-compact .trend-number{font-size:1.45rem}
+  .trend-grid-compact .trend-type{font-size:10px}
+  .contributor-row.scoring-leader{min-height:54px;padding:6px 2px 11px}
+  .contributor-name>bdi{font-size:12.5px}
+  .contributor-total strong{font-size:20px}
+}
+@media(max-width:340px){
+  .trend-grid-compact .trend-type{font-size:9.5px}
+  .contributor-name small{font-size:10px}
+}

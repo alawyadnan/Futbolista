@@ -1,0 +1,30 @@
+Futbolista 500433 — Home refinement
+2026-12-27. Staging / internal TestFlight only. Home-only refinement.
+
+Changes
+- Removed the four redundant Home quick-action tiles (Rankings, Players, Matches, More);
+  all destinations stay in the five-tab bottom dock.
+- Latest match card simplified: scorer chips, "Latest" badge, the secondary
+  "All matches" button and extra decoration removed. Keeps date, Team A/B score
+  and one Match Details action. Full scorers/assists remain in Match Details.
+- Top Scorers replaced by Top Contributors: goals + assists total, with goals and
+  assists shown per player; sorted by total descending, top three only, using the
+  same active season filter and canonical statistics (no formula changes).
+  "View ranking" opens Rankings sorted by contributions.
+- Notable Streaks redesigned as a compact two-column grid of small consistent
+  cards showing player, streak type and value; dates and per-card match links
+  removed from Home. Streak calculations and admin hide/restore unchanged.
+- Unlinked-player personalization prompt made smaller (no duplicated eyebrow/
+  heading, shorter copy, compact buttons); account linking and pinning preserved.
+- Home-wide trimming: removed eyebrow/marketing heading, decorative crown, extra
+  badges and duplicate actions; tighter paddings, smaller metric/feature cards and
+  vertical rhythm. Dark sports identity, Arabic RTL and English LTR preserved.
+
+Validation
+- node --test test/*.test.js — 386 passing (380 existing + 6 home refinement).
+- node --test native/test/*.test.mjs — 22 passing.
+- native build succeeded for 500433; cap copy ios; check.mjs 18 assets verified.
+- Staging-17 browser check (390x844, synthetic data): EN + AR no overflow;
+  Top Contributors = 12/8/8 (7+5, 7+1, 6+2); Notable streaks 2-col without dates;
+  quick actions absent; latest match single action.
+- Screenshots: docs/screenshots-500433/{before,after}/

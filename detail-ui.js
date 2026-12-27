@@ -1,6 +1,6 @@
-import { translate, countText } from './i18n.js?v=500432';
-import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500432';
-import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500432';
+import { translate, countText } from './i18n.js?v=500433';
+import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500433';
+import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500433';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const percentage = (value, total) => total > 0 ? Math.min(100, Math.max(0, value / total * 100)) : 0;
@@ -66,6 +66,22 @@ export function renderScoringLeaders(rows, language) {
       <span class="scoring-leader-name"><bdi>${esc(row.p.name)}</bdi><small>${row.s.gpm.toFixed(2)} <span>${esc(translate(language, 'gpm'))}</span></small></span>
       <span class="scoring-leader-total"><strong>${row.s.goals}</strong><small>${esc(translate(language, 'goals'))}</small></span>
       <span class="scoring-leader-track" aria-hidden="true"><i style="width:${percentage(row.s.goals, maximum)}%"></i></span></button>`;
+  }).join('');
+}
+
+export function renderTopContributors(rows, language) {
+  const total = row => (Number(row.s.goals) || 0) + (Number(row.s.assists) || 0);
+  const maximum = Math.max(1, ...rows.map(total));
+  const tr = key => translate(language, key);
+  return rows.map((row, index) => {
+    const goals = Number(row.s.goals) || 0, assists = Number(row.s.assists) || 0, combined = goals + assists;
+    const avatar = buildPlayerAvatar(row.p.name);
+    const rank = combined > 0 ? rows.findIndex(item => total(item) === combined) + 1 : '—';
+    return `<button type="button" class="scoring-leader contributor-row ${index === 0 && combined > 0 ? 'featured' : ''}" data-open-player="${esc(row.p.id)}">
+      <span class="scoring-leader-rank" aria-hidden="true">${rank}</span><span class="contribution-avatar" data-avatar-tone="${avatar.tone}" aria-hidden="true">${esc(avatar.initials)}</span>
+      <span class="contributor-name"><bdi dir="auto">${esc(row.p.name)}</bdi><small>${goals} ${esc(tr('goals'))} · ${assists} ${esc(tr('assists'))}</small></span>
+      <span class="contributor-total"><strong>${combined}</strong><small>${esc(tr('contributionTotal'))}</small></span>
+      <span class="scoring-leader-track" aria-hidden="true"><i style="width:${percentage(combined, maximum)}%"></i></span></button>`;
   }).join('');
 }
 
