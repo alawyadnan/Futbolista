@@ -26,24 +26,25 @@ import {
 
 import {
   buildDataModel as buildFootballDataModel,
+  emptyModel,
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
   periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500435";
+} from "./data-engine.js?v=500436";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500435";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500435";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500435';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500435";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500435";
-import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500435";
-import { createCommunity } from "./community.js?v=500435";
-import { createHighlights } from "./highlights.js?v=500435";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500435";
-import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500435";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500435";
-import { observeConnectivity } from "./connectivity.js?v=500435";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderTopContributors, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500435';
+import { countText, directionFor, translate } from "./i18n.js?v=500436";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500436";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500436';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500436";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500436";
+import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500436";
+import { createCommunity } from "./community.js?v=500436";
+import { createHighlights } from "./highlights.js?v=500436";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500436";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500436";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500436";
+import { observeConnectivity } from "./connectivity.js?v=500436";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderTopContributors, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500436';
 
 import {
   appRouteFor,
@@ -70,7 +71,7 @@ import {
   playerNameKey,
   riyadhISODate,
   selectSeasonAwardMonth
-} from "./ux-utils.js?v=500435";
+} from "./ux-utils.js?v=500436";
 
 
 /* =========================================================
@@ -1126,7 +1127,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500435").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500436").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -2229,37 +2230,6 @@ function emptyStats() {
     current: 0,
 
     best: 0
-
-  };
-
-}
-
-
-function emptyModel() {
-
-  return {
-
-    participations: [],
-
-    byPlayer:
-      new Map(),
-
-    byMatch:
-      new Map(),
-
-    matchSummaries:
-      new Map(),
-
-    stats: {},
-
-    forms: {},
-
-    totalMatches: 0,
-
-    minEligibleMatches: 1,
-
-    eligibleIds:
-      new Set()
 
   };
 

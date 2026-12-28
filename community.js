@@ -1,9 +1,9 @@
-import { collection, doc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, runTransaction, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { collection, doc, getDoc, getDocsFromServer, onSnapshot, query, where, orderBy, limit, runTransaction, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, reload } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { ballotChoices, moveVoteChoiceUp, planEntryVoting, selectVotingSession, sessionDocumentId, tallyBallots, timestampMillis, validateBallot, validateProfile, votingState } from './community-engine.js?v=500435';
-import { renderWithFormDraft } from './ux-utils.js?v=500435';
-import { accountJourney, authFeedbackKey, setAccountButtonLabel } from './account-ux.js?v=500435';
-import { awardPodium, motmWinners } from './highlights-engine.js?v=500435';
+import { ballotChoices, moveVoteChoiceUp, planEntryVoting, selectVotingSession, sessionDocumentId, tallyBallots, timestampMillis, validateBallot, validateProfile, votingState } from './community-engine.js?v=500436';
+import { renderWithFormDraft } from './ux-utils.js?v=500436';
+import { accountJourney, authFeedbackKey, setAccountButtonLabel } from './account-ux.js?v=500436';
+import { awardPodium, motmWinners } from './highlights-engine.js?v=500436';
 
 export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t, esc, notify, openProfile, onProfilesChanged, showAccount, onLinkChanged = () => {}, onResultsChanged = () => {} }) {
   const $ = id => document.getElementById(id);
@@ -19,9 +19,10 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
   const results = new Map(), resultLoads = new Map();
   const publicStops = [];
   let sessionsReady = false, sessionsError = false, loadingArchive = false, disposed = false;
-  let stopSessions = null;
+  let stopSessions = null, sessionsDeadline = null;
   let archiveCheckedAt = Date.now();
   const ARCHIVE_FRESHNESS_MS = 5 * 60 * 1000;
+  const VOTE_READ_TIMEOUT_MS = 12_000;
   let receiptStops = [], receiptKey = '';
   const resultErrors = new Set(), receiptCounts = new Map();
   let adminVoteSessionId = '', adminVoteStatus = 'idle', adminVoteRead = 0;
@@ -220,7 +221,7 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
     const current = () => read === adminVoteRead && authGeneration === generation && canViewAdminVotes()
       && adminVoteSessionId === session.id && votingState(session).state === 'closed';
     try {
-      const snapshot = await getDocs(collection(db,'sessionVotes',session.id,'ballots'));
+      const snapshot = await readClosedBallots(session.id);
       if (!current()) { if (read === adminVoteRead) renderAdminVoteDetails(); return; }
       adminVoteBallots = snapshot.docs.map(ballot => ({...ballot.data(),uid:ballot.id}));
       adminVoteStatus = 'ready';
@@ -243,20 +244,41 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
     },() => { if (receiptKey === key) { receiptCounts.delete(session.id); renderAdminVoting(); } }));
   }
 
-  function publishResults() {
-    if (!disposed) onResultsChanged({ sessions, results: new Map(results), ready: sessionsReady, error: sessionsError || resultErrors.size > 0, sessionsError, resultErrors: new Set(resultErrors) });
+  function readClosedBallots(sessionId) {
+    let deadline;
+    const timeout = new Promise((_, reject) => {
+      deadline = setTimeout(() => reject(new Error('voteReadTimedOut')), VOTE_READ_TIMEOUT_MS);
+    });
+    const query = collection(db, 'sessionVotes', sessionId, 'ballots');
+    // An offline cache can be empty or incomplete. Only a server response
+    // proves that a closed vote had no ballots.
+    return Promise.race([getDocsFromServer(query), timeout]).finally(() => clearTimeout(deadline));
   }
+
+  function publishResults() {
+    if (disposed) return;
+    try {
+      onResultsChanged({ sessions, results: new Map(results), ready: sessionsReady,
+        error: sessionsError || resultErrors.size > 0, sessionsError, resultErrors: new Set(resultErrors) });
+    } catch (error) {
+      console.error('Could not render voting results', error);
+    }
+  }
+
   async function loadResult(session) {
     if (votingState(session).state !== 'closed') return null;
     if (results.has(session.id)) return results.get(session.id);
-    if (!resultLoads.has(session.id)) resultLoads.set(session.id, getDocs(collection(db,'sessionVotes',session.id,'ballots')).then(snap => {
-      const result = tallyBallots(session,snap.docs.map(ballot => ({...ballot.data(),uid:ballot.id})));
+    if (!resultLoads.has(session.id)) resultLoads.set(session.id, readClosedBallots(session.id).then(snap => {
+      const result = tallyBallots(session, snap.docs.map(ballot => ({...ballot.data(), uid: ballot.id})));
       // A clock correction can reopen the UI while a request is in flight.
-      if (result) { results.set(session.id,result); resultErrors.delete(session.id); }
+      if (!result) throw new Error('voteClosedStateChanged');
+      results.set(session.id, result);
+      resultErrors.delete(session.id);
       return result;
     }).catch(error => { resultErrors.add(session.id); throw error; }).finally(() => resultLoads.delete(session.id)));
     return resultLoads.get(session.id);
   }
+
   async function refreshArchive() {
     if (loadingArchive || disposed) return;
     loadingArchive = true;
@@ -486,7 +508,13 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
     if (name === 'open-account') { showAccount(); return; }
     if (name === 'open-voting') { selectedSessionId = trigger.dataset.sessionId; ballotDirty = false; location.hash = 'dashboard'; renderVoting(); $('dashboardVoting')?.scrollIntoView({block:'start'}); return; }
     if (name === 'my-stats' && link) { openProfile(link.playerId); return; }
-    if (name === 'retry-results') { resultErrors.clear(); if (sessionsError) subscribeSessions(); refreshArchive(); refreshHistory(); return; }
+    if (name === 'retry-results') {
+      resultErrors.clear();
+      if (sessionsError) subscribeSessions();
+      else { publishResults(); refreshArchive(); }
+      refreshHistory();
+      return;
+    }
     if (name === 'refresh-admin-votes') { loadAdminVoteDetails(); return; }
     action(async () => {
       if (name === 'signout') await signOut(auth);
@@ -561,11 +589,42 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
   publicStops.push(onSnapshot(collection(db,'playerProfiles'),snap => { profiles = new Map(snap.docs.map(item => [item.id,item.data()])); onProfilesChanged(profiles); if (!$('accountContent')?.contains(document.activeElement)) renderAccount(); },error => notify(errorMessage(error),'error')));
   function subscribeSessions() {
     stopSessions?.();
-    stopSessions = onSnapshot(query(collection(db,'sessionVotes'),orderBy('openedAt','desc')),snap => { sessions = snap.docs.map(item => ({...item.data(),id:item.id})); sessionsReady = true; sessionsError = false; clearTimeout(expiryTimer); const active = activeSession(); if (active) expiryTimer = setTimeout(() => { updateCountdown(); renderVoting(); refreshHistory(); refreshArchive(); }, Math.min(2147483647, votingState(active).remaining + 50)); bindReceiptCounts(); renderVoting(); renderAdminVoting(); refreshHistory(); publishResults(); refreshArchive(); },error => { sessionsError = true; publishResults(); notify(errorMessage(error),'error'); });
+    clearTimeout(sessionsDeadline);
+    sessionsError = false;
+    sessionsDeadline = setTimeout(() => {
+      sessionsError = true;
+      publishResults();
+      renderAdminVoting();
+    }, VOTE_READ_TIMEOUT_MS);
+    stopSessions = onSnapshot(query(collection(db,'sessionVotes'),orderBy('openedAt','desc')),
+      { includeMetadataChanges: true }, snap => {
+        if (snap.metadata?.fromCache) return;
+        clearTimeout(sessionsDeadline);
+        sessions = snap.docs.map(item => ({...item.data(), id: item.id}));
+        sessionsReady = true;
+        sessionsError = false;
+        clearTimeout(expiryTimer);
+        const active = activeSession();
+        if (active) expiryTimer = setTimeout(() => {
+          updateCountdown(); renderVoting(); refreshHistory(); refreshArchive();
+        }, Math.min(2147483647, votingState(active).remaining + 50));
+        publishResults();
+        refreshArchive();
+        bindReceiptCounts();
+        renderVoting();
+        renderAdminVoting();
+        refreshHistory();
+      }, error => {
+        clearTimeout(sessionsDeadline);
+        sessionsError = true;
+        publishResults();
+        renderAdminVoting();
+        notify(errorMessage(error),'error');
+      });
   }
   subscribeSessions();
   timer = setInterval(updateCountdown,15000);
   const onVisibility = () => { if (!document.hidden) resume(); };
   document.addEventListener('visibilitychange',onVisibility);
-  return { onAuth, render, resume, saveMatchEntry, historyMarkup, refreshHistory, getProfile: id => profiles.get(String(id)), dispose() { disposed = true; clearAdminVotes(); renderAdminVoteDetails(); document.removeEventListener?.('visibilitychange',onVisibility); stopSessions?.(); publicStops.forEach(stop => stop()); ownStops.forEach(stop => stop()); receiptStops.forEach(stop => stop()); adminStop?.(); accountsStop?.(); linksStop?.(); deletionStop?.(); ballotStop?.(); clearInterval(timer); clearTimeout(expiryTimer); } };
+  return { onAuth, render, resume, saveMatchEntry, historyMarkup, refreshHistory, getProfile: id => profiles.get(String(id)), dispose() { disposed = true; clearAdminVotes(); renderAdminVoteDetails(); document.removeEventListener?.('visibilitychange',onVisibility); stopSessions?.(); publicStops.forEach(stop => stop()); ownStops.forEach(stop => stop()); receiptStops.forEach(stop => stop()); adminStop?.(); accountsStop?.(); linksStop?.(); deletionStop?.(); ballotStop?.(); clearInterval(timer); clearTimeout(expiryTimer); clearTimeout(sessionsDeadline); } };
 }

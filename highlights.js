@@ -1,7 +1,7 @@
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { computeTrends, selectHeadlineTrends, selectProfileTrends, summarizeAwards } from './highlights-engine.js?v=500435';
-import { buildPlayerAvatar, riyadhISODate } from './ux-utils.js?v=500435';
-import { buildAwardStatistics, rankAwardRows } from './award-statistics.js?v=500435';
+import { computeTrends, selectHeadlineTrends, selectProfileTrends, summarizeAwards } from './highlights-engine.js?v=500436';
+import { buildPlayerAvatar, riyadhISODate } from './ux-utils.js?v=500436';
+import { buildAwardStatistics, rankAwardRows } from './award-statistics.js?v=500436';
 
 export function createHighlights({ db, getModel, getScope = getModel, getPeriod = () => '', getProfileId, isAdmin, t, esc, notify }) {
   const $ = id => document.getElementById(id);
@@ -52,12 +52,12 @@ export function createHighlights({ db, getModel, getScope = getModel, getPeriod 
   function renderRankings() {
     const box = $('dashboardAwardRanking');
     if (!box) return;
-    // An empty podium is not useful on the home screen. Keep loading/error
-    // states visible so a failed archive read never looks like no awards.
     const visible = [...statistics.values()].filter(row => visiblePlayer(row.id));
-    const hasPoints = visible.some(row => row.votingPoints > 0);
-    box.classList.toggle('hidden', resultsComplete() && !hasPoints);
-    if (resultsComplete() && !hasPoints) { box.replaceChildren(); return; }
+    const allLeadersHidden = resultsComplete()
+      && !visible.some(row => row.votingPoints > 0)
+      && [...statistics.values()].some(row => row.votingPoints > 0);
+    box.classList.toggle('hidden', allLeadersHidden);
+    if (allLeadersHidden) { box.replaceChildren(); return; }
     const rows = rankAwardRows(visible.filter(row => row[rankingKey] > 0), rankingKey).filter(row => row.rank <= 3);
     const leaderTotal = rows[0]?.[rankingKey] || 1;
     box.innerHTML = `<div class="card-heading"><div><span class="eyebrow">${esc(cachedPeriod || t('allTime'))}</span><h2>${esc(t('voteLeaders'))}</h2></div><button type="button" class="text-action" data-award-table="${rankingKey}">${esc(t('fullRanking'))}</button></div>
@@ -68,7 +68,12 @@ export function createHighlights({ db, getModel, getScope = getModel, getPeriod 
     const box = $('dashboardMotm');
     if (!box) return;
     const latest = awards.latest;
-    if (!latest) { box.classList.toggle('hidden', !resultError); box.innerHTML = resultError ? `<p class="note">${esc(t('awardLoadError'))}</p><button class="btn btn-quiet" data-community-action="retry-results">${esc(t('retryData'))}</button>` : ''; return; }
+    if (!latest) {
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="card-heading"><h2>${esc(t('latestMotm'))}</h2></div>${resultsComplete()
+        ? `<p class="note">${esc(t('noSeasonClosedVotes'))}</p>` : pendingResults()}`;
+      return;
+    }
     const award = awards.byMatch.get(latest.matchKey);
     const visibleWinners = award?.winnerIds.filter(visiblePlayer) || [];
     const allWinnersHidden = Boolean(award?.winnerIds.length && !visibleWinners.length);

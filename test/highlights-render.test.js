@@ -84,11 +84,11 @@ test('public pages omit the scoring formula in both languages; profile details s
     assert.equal(h.writes.length,0);
   }
 });
-test('empty dashboard podium is hidden only after a successful complete archive read',()=>{
+test('confirmed empty vote history displays an empty state, while failures allow retry',()=>{
   const h=harness(),box=h.node('dashboardAwardRanking');
   assert.equal(box.classList.contains('hidden'),false);
   h.app.setResults({sessions:[],results:new Map(),ready:true,error:false});
-  assert.equal(box.classList.contains('hidden'),true);assert.equal(box.innerHTML,'');
+  assert.equal(box.classList.contains('hidden'),false);assert.match(box.innerHTML,/No points from closed votes/);
   h.app.setResults({sessions:[],results:new Map(),ready:true,error:true});
   assert.equal(box.classList.contains('hidden'),false);assert.match(box.innerHTML,/retry-results/);
   h.app.setResults(results());assert.equal(box.classList.contains('hidden'),false);
@@ -158,10 +158,9 @@ test('empty 2027 hides old home awards and trends, even if a 2026 ballot fetch f
   h.app.setResults(old);
   assert.equal(h.app.getStatistics().complete, true);
   assert.equal(h.app.getStatistics().byPlayer.get('a').votingPoints, 0);
-  for (const id of ['dashboardMotm','dashboardAwardRanking','dashboardTrends']) {
-    assert.equal(h.node(id).classList.contains('hidden'), true);
-    assert.equal(h.node(id).innerHTML, '');
-  }
+  assert.match(h.node('dashboardMotm').innerHTML, /No closed votes in this period/);
+  assert.match(h.node('dashboardAwardRanking').innerHTML, /No points from closed votes/);
+  assert.equal(h.node('dashboardTrends').classList.contains('hidden'), true);
   assert.match(h.node('profileMotmStat').innerHTML, /stValue">0/);
   assert.doesNotMatch(h.node('profileHighlights').innerHTML, /2026-08-06/);
 });
