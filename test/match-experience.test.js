@@ -117,7 +117,7 @@ test('quick ranking buttons update state without replacing focused or scrolled n
 });
 
 test('date selection resets when a search excludes the selected day', () => {
-  const code=source.slice(source.indexOf('function renderHistoryDateRail('),source.indexOf('function resetHistoryControls('));
+  const code=source.slice(source.indexOf('function historyPeriodFilter('),source.indexOf('function resetHistoryControls('));
   const box={dataset:{},classList:{toggle(){}},querySelectorAll:()=>[]};
   const nodes={historyDateRail:box,historySearch:{value:'Bader'},historyPeriod:{value:'all'}};
   const context={$:id=>nodes[id],historyExactDate:'2026-09-08',historyPlayerId:'',historyPerformanceFilter:'all',filterPlayerMatchPerformance,language:'en',filterMatches,buildMatchDates,

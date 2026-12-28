@@ -1,4 +1,4 @@
-import { votingState, timestampMillis } from './community-engine.js?v=500434';
+import { votingState, timestampMillis } from './community-engine.js?v=500435';
 
 // A technical ID orders equal rows for display, but must never decide an award.
 export function motmWinners(result) {
@@ -16,7 +16,7 @@ export function awardPodium(result) {
   }).filter(row => row.rank <= 3);
 }
 
-export function summarizeAwards(sessions = [], results = new Map(), now = Date.now()) {
+export function summarizeAwards(sessions = [], results = new Map(), now = Date.now(), includeSession = () => true) {
   // Do not count an imported duplicate session as a second award. Prefer the
   // canonical document ID; legacy duplicates use a stable earliest opening.
   const byKey = new Map();
@@ -25,7 +25,7 @@ export function summarizeAwards(sessions = [], results = new Map(), now = Date.n
     const old = byKey.get(session.matchKey);
     if (!old || session.id === encodeURIComponent(session.matchKey.trim())) byKey.set(session.matchKey,session);
   }
-  const known = [...byKey.values()];
+  const known = [...byKey.values()].filter(includeSession);
   const closed = known.filter(session => votingState(session, now).state === 'closed')
     .sort((a,b) => String(a.date).localeCompare(String(b.date)) || timestampMillis(a.openedAt) - timestampMillis(b.openedAt) || a.id.localeCompare(b.id));
   const byMatch = new Map(), byPlayer = new Map();

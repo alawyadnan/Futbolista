@@ -4,22 +4,22 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as engine from '../highlights-engine.js';
 import * as statistics from '../award-statistics.js';
-import { buildDataModel } from '../data-engine.js';
-import { buildPlayerAvatar } from '../ux-utils.js';
+import { buildDataModel, periodModel } from '../data-engine.js';
+import { buildPlayerAvatar, riyadhISODate } from '../ux-utils.js';
 import { translate } from '../i18n.js';
 
-function harness({loading=false,language='en'}={}) {
+function harness({loading=false,language='en',period='',hideLeader=false}={}) {
   let admin=false,listener,click,fail=false,profileId='a'; const nodes=new Map(),writes=[];
   const node=id=>{ if(!nodes.has(id)){const classes=new Set();nodes.set(id,{innerHTML:'',classList:{toggle(key,on){on?classes.add(key):classes.delete(key);},remove(key){classes.delete(key);},contains:key=>classes.has(key)},querySelector(){return null;},replaceChildren(){this.innerHTML='';}});}return nodes.get(id); };
-  const players=[{id:'a',name:'Ali <img>'},{id:'b',name:'B'}];
+  const players=[{id:'a',name:'Ali <img>',hidden:hideLeader},{id:'b',name:'B'}];
   const logs=Array.from({length:6},(_,i)=>({id:String(i),playerId:'a',date:`2026-08-0${i+1}`,result:'win',side:'A',goals:1}));
-  const model=buildDataModel(players,logs);
+  const model=buildDataModel(players,logs), scope=periodModel(model,logs,period);
   const create=runInNewContext(readFileSync(new URL('../highlights.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export function createHighlights','function createHighlights')+'\ncreateHighlights;',{
-    ...engine,...statistics,buildPlayerAvatar,document:{documentElement:{lang:language},getElementById:node,addEventListener:(_event,fn)=>{click=fn;},removeEventListener(){}},
+    ...engine,...statistics,buildPlayerAvatar,riyadhISODate,document:{documentElement:{lang:language},getElementById:node,addEventListener:(_event,fn)=>{click=fn;},removeEventListener(){}},
     collection:(_db,...parts)=>parts.join('/'),doc:(_db,...parts)=>parts.join('/'),serverTimestamp:()=>1,
     onSnapshot:(_path,fn)=>{listener=fn;return ()=>{};},setDoc:async(path,value)=>{if(fail)throw Error('denied');writes.push({path,value});}
   });
-  const app=create({db:{},getModel:()=>loading?{}:model,getProfileId:()=>profileId,isAdmin:()=>admin,t:(key,vars)=>translate(language,key,vars),esc:value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),notify(){}});
+  const app=create({db:{},getModel:()=>loading?{}:model,getScope:()=>scope,getPeriod:()=>period,getProfileId:()=>profileId,isAdmin:()=>admin,t:(key,vars)=>translate(language,key,vars),esc:value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),notify(){}});
   listener({docs:[]});
   return {app,node,writes,model,profile(value){profileId=value;app.render();},admin(value){admin=value;app.render();},fail(value){fail=value;},preferences(docs){listener({docs});},click:dataset=>click({target:{closest:()=>({dataset})}})};
 }
@@ -146,4 +146,32 @@ test('failed suppression does not remove the original streak',async()=>{
   const h=harness();h.admin(true);h.fail(true);
   await h.click({hideTrend:engine.computeTrends(h.model)[0].id});
   assert.match(h.node('dashboardTrends').innerHTML,/6 wins in a row/);assert.equal(h.writes.length,0);
+});
+
+test('empty 2027 hides old home awards and trends, even if a 2026 ballot fetch failed', () => {
+  const h = harness({period:'2027'});
+  const old = results();
+  old.error = true;
+  old.sessionsError = false;
+  old.resultErrors = new Set([old.sessions[0].id]);
+  old.results.clear();
+  h.app.setResults(old);
+  assert.equal(h.app.getStatistics().complete, true);
+  assert.equal(h.app.getStatistics().byPlayer.get('a').votingPoints, 0);
+  for (const id of ['dashboardMotm','dashboardAwardRanking','dashboardTrends']) {
+    assert.equal(h.node(id).classList.contains('hidden'), true);
+    assert.equal(h.node(id).innerHTML, '');
+  }
+  assert.match(h.node('profileMotmStat').innerHTML, /stValue">0/);
+  assert.doesNotMatch(h.node('profileHighlights').innerHTML, /2026-08-06/);
+});
+
+test('hidden players leave the Home leaderboards while their earned awards stay on their profiles', () => {
+  const h=harness({hideLeader:true});
+  h.app.setResults(results());
+  for (const id of ['dashboardMotm','dashboardAwardRanking','dashboardTrends']) {
+    assert.equal(h.node(id).classList.contains('hidden'),true);
+  }
+  assert.equal(h.app.getStatistics().byPlayer.get('a').motmAwards,1);
+  assert.match(h.node('profileMotmStat').innerHTML,/stValue">1/);
 });

@@ -22,17 +22,17 @@
       document.documentElement.dir = savedLanguage === "ar" ? "rtl" : "ltr";
     } catch {}
   </script>
-  <link rel="icon" href="./icon.svg?v=500434" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=500434" />
-  <link rel="manifest" href="./manifest.json?v=500434" />
-  <link rel="stylesheet" href="./styles.css?v=500434" />
+  <link rel="icon" href="./icon.svg?v=500435" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=500435" />
+  <link rel="manifest" href="./manifest.json?v=500435" />
+  <link rel="stylesheet" href="./styles.css?v=500435" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent" data-i18n="skip">Skip to content</a>
 
 <header class="topbar" id="topbar">
   <a class="brand" href="#mainContent" aria-label="Futbolista home" data-i18n-aria="homeAria">
-    <span class="appicon" aria-hidden="true"><img src="./icon.svg?v=500434" alt="" /></span>
+    <span class="appicon" aria-hidden="true"><img src="./icon.svg?v=500435" alt="" /></span>
     <span class="brandtxt"><span class="title">Futbolista</span></span>
   </a>
   <div class="topbar-actions">
@@ -101,6 +101,7 @@
 
   <section id="screen-playerstats" class="screen hidden" aria-labelledby="playersTitle">
     <header class="screen-intro directory-heading"><div><div class="eyebrow" data-i18n="squad">The squad</div><h1 id="playersTitle" data-i18n="playerStats">Player Stats</h1></div><button id="btnDirectoryCompare" type="button" class="btn btn-quiet" aria-pressed="false" aria-controls="directoryComparePicker" disabled data-i18n="chooseComparison">Compare two players</button></header>
+    <div id="directoryPeriod"></div>
     <div id="directoryComparePicker" class="directory-compare-picker" hidden></div>
     <article class="card directory-card">
       <div class="directory-toolbar">
@@ -111,7 +112,7 @@
         <button type="button" class="btn btn-quiet" data-directory-scope="all" aria-pressed="true" aria-controls="playerCards" data-i18n="allPlayersRanking">All players</button>
         <button type="button" class="btn btn-quiet" data-directory-scope="latest" aria-pressed="false" aria-controls="playerCards" disabled data-i18n="latestTraining">Latest session</button>
       </div>
-      <p id="playerDirectoryTotals" class="directory-totals" hidden data-i18n="directoryTotals">All-time statistics</p>
+      <p id="playerDirectoryTotals" class="directory-totals" hidden data-i18n="periodStats">Season stats</p>
       <div class="directory-summary"><span id="playerSearchCount" class="search-count" role="status" aria-live="polite"></span><time id="playerDirectoryDate" hidden></time><button id="btnClearPlayerSearch" type="button" class="btn btn-quiet" hidden data-i18n="clearPlayerSearch">Clear search</button></div>
       <div id="playerCards" class="playerCards skeleton-list" aria-busy="true" data-i18n="loadingPlayers">Loading players…</div>
     </article>
@@ -124,6 +125,7 @@
       <div class="profileIdentity"><div id="profileInitial" class="profileAvatar" aria-hidden="true">—</div><div><div class="eyebrow" data-i18n="profile">Player profile</div><h1 id="profileName" class="profileName" data-i18n="profile">Player profile</h1><div id="profileSub" class="subnote"></div></div></div>
       <div class="profile-hero-footer"><div class="profile-recent-form"><span data-i18n="last5">Last 5</span><div id="profileForm" class="formRow">—</div></div><button id="btnPinPlayer" class="btn btn-quiet pin-button" type="button" aria-pressed="false"><span aria-hidden="true">☆</span><span data-i18n="pinPlayer">Pin to home</span></button></div>
     </article>
+    <div id="profilePeriod"></div>
     <div id="profileTabs" class="profile-tabs" role="tablist" aria-label="Player sections" data-i18n-aria="profileSections">
       <button type="button" role="tab" id="profile-tab-overview" data-profile-tab="overview" aria-controls="profile-panel-overview" aria-selected="true" tabindex="0" data-i18n="profileOverview">Statistics</button>
       <button type="button" role="tab" id="profile-tab-awards" data-profile-tab="awards" aria-controls="profile-panel-awards" aria-selected="false" tabindex="-1" data-i18n="profileAwards">Awards</button>
@@ -155,7 +157,7 @@
     <button type="button" id="btnHistoryReturn" class="btn btn-quiet history-context-back hidden" data-i18n="backToProfile">Back to profile</button>
     <header class="screen-intro"><div><div class="eyebrow" data-i18n="archive">Match archive</div><h1 id="historyTitle" tabindex="-1" data-i18n="history">Match History</h1></div><button id="btnBrowseMatches" type="button" class="btn btn-quiet hidden" data-i18n="browseMatches">All matches</button></header>
     <article id="historyPlayerSummary" class="card history-player-summary hidden"></article>
-    <article class="card history-tools"><div class="history-toolbar"><label class="field grow" for="historySearch"><span data-i18n="searchHistory">Search player</span><input id="historySearch" class="input search-input" type="search" autocomplete="off" placeholder="Find a player in matches…" data-i18n-placeholder="historyPlaceholder" /></label><label class="field history-period-field" for="historyPeriod"><span data-i18n="date">Date</span><select id="historyPeriod" class="select"><option value="all" data-i18n="allDates">All dates</option></select></label><div class="history-actions"><button id="btnExpandAll" type="button" class="btn btn-quiet" data-i18n="expandAll">Expand all</button><button id="btnCollapseAll" type="button" class="btn btn-quiet" data-i18n="collapseAll">Collapse all</button></div></div></article>
+    <article class="card history-tools"><div class="history-toolbar"><label class="field grow" for="historySearch"><span data-i18n="searchHistory">Search player</span><input id="historySearch" class="input search-input" type="search" autocomplete="off" placeholder="Find a player in matches…" data-i18n-placeholder="historyPlaceholder" /></label><label class="field history-period-field" for="historyPeriod"><span data-i18n="date">Date</span><select id="historyPeriod" class="select"><option value="season" data-i18n="periodStats">Season stats</option><option value="all" data-i18n="allDates">All dates</option></select></label><div class="history-actions"><button id="btnExpandAll" type="button" class="btn btn-quiet" data-i18n="expandAll">Expand all</button><button id="btnCollapseAll" type="button" class="btn btn-quiet" data-i18n="collapseAll">Collapse all</button></div></div></article>
     <div id="historyDateRail" class="history-date-rail hidden" role="group" aria-label="Match dates" data-i18n-aria="matchDates"></div>
     <div id="historyPlayerFilters" class="history-player-filters hidden" role="group" aria-label="Player match filter" data-i18n-aria="playerMatchFilter"></div>
     <div class="history-result-toolbar"><p id="historyCount" role="status"></p><button id="btnClearHistory" type="button" class="btn btn-quiet hidden" data-i18n="clearHistoryFilters">Clear filters</button></div>
@@ -303,6 +305,6 @@
 
 <div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="routeStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=500434"></script>
+<script type="module" src="./app.js?v=500435"></script>
 </body>
 </html>

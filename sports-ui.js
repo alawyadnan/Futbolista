@@ -1,5 +1,5 @@
-import { translate } from './i18n.js?v=500434';
-import { buildPlayerAvatar, buildRankingMetric } from './ux-utils.js?v=500434';
+import { translate } from './i18n.js?v=500435';
+import { buildPlayerAvatar, buildRankingMetric } from './ux-utils.js?v=500435';
 
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const metricFields = {assists:'assists',contributions:'contributions',apm:'apm',cpm:'cpm',form:'formPoints', winPct:'winPct', goals:'goals', gpm:'gpm', wins:'wins', matches:'matches', curStreak:'curStreak', bestStreak:'bestStreak', votingPoints:'votingPoints', motmAwards:'motmAwards', monthAwards:'monthAwards'};
@@ -30,7 +30,7 @@ export function renderAwardComparison(snapshot, aId, bId, language = 'en') {
     const max = Math.max(1, left || 0, right || 0);
     return `<div class="award-compare-row"><strong class="award-compare-a ${left > right ? 'is-leading' : ''}">${left ?? '—'}</strong><span>${esc(t(key))}</span><strong class="award-compare-b ${right > left ? 'is-leading' : ''}">${right ?? '—'}</strong><div class="award-compare-bars" aria-hidden="true"><i style="--fill:${(left || 0)/max*100}%"></i><i style="--fill:${(right || 0)/max*100}%"></i></div></div>`;
   };
-  return `<article class="card comparison-awards"><div class="card-heading"><h2>${esc(t('profileAwards'))}</h2><span class="status-pill">${esc(t('allTime'))}</span></div>
+  return `<article class="card comparison-awards"><div class="card-heading"><h2>${esc(t('profileAwards'))}</h2><span class="status-pill">${esc(snapshot.period || t('allTime'))}</span></div>
     <div class="award-comparison-labels"><bdi dir="auto">${esc(a.name || t('player'))}</bdi><bdi dir="auto">${esc(b.name || t('player'))}</bdi></div>
     ${!snapshot.complete ? `<p class="note" role="status">${esc(t(snapshot.error ? 'awardLoadError' : 'loadingMvp'))}</p>` : ''}
     ${metric('votingPoints',snapshot.complete)}${metric('motmAwards',snapshot.complete)}${metric('monthAwards')}

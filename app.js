@@ -29,21 +29,21 @@ import {
   calculateMonthScores as calculateFootballMonthScores,
   computeHeadToHead as computeFootballHeadToHead,
   periodModel, assistSlots, assistProviders, attackStats, isGoalAddition, goalAdditionSide, prepareGoalAddition, validateGoalAdditionSave
-} from "./data-engine.js?v=500434";
+} from "./data-engine.js?v=500435";
 
-import { countText, directionFor, translate } from "./i18n.js?v=500434";
-import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500434";
-import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500434';
-import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500434";
-import { COMMUNITY_ENABLED } from "./community-config.js?v=500434";
-import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500434";
-import { createCommunity } from "./community.js?v=500434";
-import { createHighlights } from "./highlights.js?v=500434";
-import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500434";
-import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500434";
-import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500434";
-import { observeConnectivity } from "./connectivity.js?v=500434";
-import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderTopContributors, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500434';
+import { countText, directionFor, translate } from "./i18n.js?v=500435";
+import { computePlayerProgress, computePlayerRecords, summarizePlayerHistory, computeComparisonWindow, computePartnerships, computeSharedMatches, PLAYER_MATCH_FILTERS, filterPlayerMatchPerformance } from "./insights-engine.js?v=500435";
+import { renderRankingPodium, renderAwardComparison } from './sports-ui.js?v=500435';
+import { readPinnedPlayer, writePinnedPlayer } from "./personalization.js?v=500435";
+import { COMMUNITY_ENABLED } from "./community-config.js?v=500435";
+import { resolvePublicPlayers, votingState } from "./community-engine.js?v=500435";
+import { createCommunity } from "./community.js?v=500435";
+import { createHighlights } from "./highlights.js?v=500435";
+import { AWARD_SORT_KEYS, rankAwardRows } from "./award-statistics.js?v=500435";
+import { isNativeApp, initializeNativeApp, shareNativeCard, shareNativeContent, exportNativeJSON } from "./platform.js?v=500435";
+import { sharedAppUrl, backupFileName } from "./platform-utils.js?v=500435";
+import { observeConnectivity } from "./connectivity.js?v=500435";
+import { TABLE_VIEWS, applyTableColumns, renderMonthlyPerformance, renderTopContributors, toggleComparisonPick, renderComparisonPicker, renderParticipationWindow, renderDuelRecord, matchSharePayload } from './detail-ui.js?v=500435';
 
 import {
   appRouteFor,
@@ -68,8 +68,9 @@ import {
   paginateItems,
   parseAppRoute,
   playerNameKey,
-  selectDisplayMonth
-} from "./ux-utils.js?v=500434";
+  riyadhISODate,
+  selectSeasonAwardMonth
+} from "./ux-utils.js?v=500435";
 
 
 /* =========================================================
@@ -609,7 +610,7 @@ document.addEventListener("DOMContentLoaded", () => {
       close: () => { if (activeModal?.id === 'nativeNotificationIntro') closeModal(); },
       feedback: (message, type) => notify(message, type)
     },
-    onResume: () => { community?.resume(); highlights?.render(); },
+    onResume: () => { refreshSeasonCalendar(); community?.resume(); highlights?.render(); },
     onRoute: hash => {
       if (activeModal || addPlayerBusy || addLogBusy) return;
       if (document.querySelector('.screen:not(.hidden)[data-admin="1"]') || [...document.querySelectorAll('.screen:not(.hidden) form')].some(form => form.getClientRects().length)) {
@@ -620,6 +621,10 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onFailure: () => notify(t("nativeUnavailable"), "warning")
   });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshSeasonCalendar();
+  });
+  refreshSeasonCalendar();
   if ($("logDate")) $("logDate").value = localISODate();
 
   document.querySelector(".skip-link")?.addEventListener("click", event => {
@@ -629,7 +634,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (communityEnabled) {
     if (localEmulator) $("emulatorNotice")?.classList.remove("hidden");
-    highlights = createHighlights({ db, getModel: () => model, getProfileId: () => currentProfileId, isAdmin: () => isAdmin, t, esc, notify });
+    highlights = createHighlights({ db, getModel: () => model, getScope: seasonScope, getPeriod: statisticsPeriod, getProfileId: () => currentProfileId, isAdmin: () => isAdmin, t, esc, notify });
     community = createCommunity({ db, auth, getModel: () => model, getPlayers: () => players, isDataReady, t, esc, notify, openProfile,
       onResultsChanged: state => {
         highlights.setResults(state);
@@ -855,7 +860,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $('playerSeason')?.addEventListener('click',e=>{ if(e.target.closest('[data-share-card]')) shareSeasonCard(); });
   document.addEventListener('change',event=>{
     if (!event.target.matches('[data-season]')) return;
-    chosenPeriod=event.target.value;
+    const currentYear = riyadhISODate().slice(0, 4);
+    chosenPeriod = event.target.value === currentYear ? null : event.target.value;
+    showPastMonths = false;
+    comparisonMeetingsLimit = 5;
     const screen=event.target.closest('.screen');
     renderScreenContents(screen.id.slice(7));
     screen.querySelector('[data-season]')?.focus({preventScroll:true});
@@ -881,7 +889,7 @@ document.addEventListener("DOMContentLoaded", () => {
     historyPlayerId = String(currentProfileId);
     resetHistoryControls();
     renderHistoryOptions();
-    $('historyPeriod').value = `month:${button.dataset.playerMonth}`;
+    $('historyPeriod').value = statisticsPeriod() === button.dataset.playerMonth ? 'season' : `month:${button.dataset.playerMonth}`;
     showScreen('history'); setActiveNav('history');
   });
   $("btnShareComparison")?.addEventListener("click", shareComparison);
@@ -1118,7 +1126,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // The native builder removes this entire branch; website caching is unchanged.
   if ((typeof __FUTBOLISTA_PACKAGED__ === "undefined" || !__FUTBOLISTA_PACKAGED__) && "serviceWorker" in navigator && !localEmulator && !isNativeApp()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=500434").catch(error => console.warn("Service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=500435").catch(error => console.warn("Service worker registration failed:", error));
     }, { once: true });
   }
 });
@@ -2538,7 +2546,7 @@ function renderInForm() {
 
       .filter(
         p =>
-          scope
+          p.hidden !== true && scope
             .eligibleIds
             .has(
               String(
@@ -2796,25 +2804,17 @@ function renderPlayerOfMonth() {
 
 
   const currentMonth =
-    localISODate()
-      .slice(
-        0,
-        7
-      );
+    riyadhISODate().slice(0, 7);
 
-  const availableMonths = Array.from(model.participationsByMonth?.keys?.() || [])
+  const availableMonths = Array.from(seasonScope().participationsByMonth.keys())
     .filter(month => calculateMonthScores(month).length > 0);
 
-  const displayMonth = selectDisplayMonth(currentMonth, availableMonths);
+  const displayMonth = selectSeasonAwardMonth(currentMonth, availableMonths, statisticsPeriod());
 
-  const currentRows =
-    calculateMonthScores(
-      displayMonth
-    )
-    .slice(
-      0,
-      3
-    );
+  const currentRows = calculateMonthScores(displayMonth)
+    .slice(0, 3)
+    .map((row, index) => ({row, index}))
+    .filter(({row}) => displayMonth !== currentMonth || model.playerById.get(row.playerId)?.hidden !== true);
 
 
   const pastMonths =
@@ -2868,16 +2868,7 @@ function renderPlayerOfMonth() {
     box.innerHTML =
 
       currentRows
-        .map(
-          (
-            r,
-            i
-          ) =>
-            monthPlayerItem(
-              r,
-              i
-            )
-        )
+        .map(({row, index}) => monthPlayerItem(row, index))
         .join("")
 
       +
@@ -3083,31 +3074,53 @@ function monthPlayerItem(
    DASHBOARD
 ========================================================= */
 
-// Keep voting, the account directory and entry validation on the full model.
-let chosenPeriod = null, periodCache;
+// Keep voting, account management and entry validation on the full model.
+let chosenPeriod = null, periodCache, seasonCalendarMonth, seasonCalendarTimer;
+
+function statisticsPeriod() {
+  return chosenPeriod ?? riyadhISODate().slice(0, 4);
+}
+
+function refreshSeasonCalendar() {
+  clearTimeout(seasonCalendarTimer);
+  const now = new Date();
+  const month = riyadhISODate(now).slice(0, 7);
+  const changed = seasonCalendarMonth !== month;
+  seasonCalendarMonth = month;
+  const [year, monthNumber] = month.split('-').map(Number);
+  // Riyadh is UTC+03:00. Schedule the next local month boundary, with a daily
+  // cap so suspended tabs and clock adjustments can recover.
+  const nextMonth = Date.UTC(year, monthNumber, 1) - 3 * 3600_000;
+  seasonCalendarTimer = setTimeout(refreshSeasonCalendar, Math.min(86_400_000, Math.max(1, nextMonth - now.getTime())));
+  if (changed && hasDataModel) {
+    const screen = document.querySelector('.screen:not(.hidden)');
+    if (screen && screen.dataset.admin !== '1') renderScreenContents(screen.id.slice(7));
+  }
+}
+
 function seasonScope() {
-  const period = chosenPeriod ?? localISODate().slice(0,4);
+  const period = statisticsPeriod();
   if (periodCache?.source !== model || periodCache.period !== period) {
     periodCache = {source:model, period, value:periodModel(model,rawLogs,period)};
   }
   return periodCache.value;
 }
 
-function periodPicker(awards = false) {
-  const current = localISODate().slice(0,4);
-  const active = awards ? '' : chosenPeriod ?? current;
+function periodPicker() {
+  const current = riyadhISODate().slice(0, 4);
+  const active = statisticsPeriod();
   const months = [...model.participationsByMonth.keys()].sort().reverse();
   const years = [...new Set([current,...months.map(m=>m.slice(0,4))])].sort().reverse();
   const options = ['', ...years, ...months].map(key =>
     '<option value="'+key+'"'+(key===active?' selected':'')+'>'+esc(key || t('allTime'))+'</option>').join('');
-  return '<label class="period-control"><span>'+esc(t(awards?'allTime':'periodStats'))+'</span><select class="select" data-season '+(awards?'disabled':'')+'>'+options+'</select></label>';
+  return '<label class="period-control"><span>'+esc(t('periodStats'))+'</span><select class="select" data-season>'+options+'</select></label>';
 }
 
 function seasonPanel(pid) {
   const box = $(pid ? 'playerSeason' : 'seasonLeaders');
   if (!box) return;
   const source = seasonScope();
-  let html = periodPicker();
+  let html = pid ? '' : periodPicker();
   if (pid) {
     const stats = source.stats[pid] || emptyStats();
     const recent = (source.byPlayer.get(pid) || []).slice(-5);
@@ -3148,7 +3161,7 @@ async function shareSeasonCard() {
     };
     line('FUTBOLISTA',540,108,48,'#43df87');
     line(playerName(id),540,256,96);
-    line((chosenPeriod ?? localISODate().slice(0,4)) || t('allTime'),540,345,45,'#b7f36b');
+    line(statisticsPeriod() || t('allTime'),540,345,45,'#b7f36b');
     ['matches','goals','assists','contributions','apm','cpm'].forEach((key,i)=>{
       const x=180+360*(language==='ar'?2-i%3:i%3), y=535+230*Math.floor(i/3);
       line(i>3?fmt2(stats[key]):stats[key],x,y,88);
@@ -3191,7 +3204,7 @@ function renderDashboard() {
 
       .filter(
         p =>
-          scope
+          p.hidden !== true && scope
             .eligibleIds
             .has(
               String(
@@ -3418,9 +3431,14 @@ function renderDashboard() {
 function rankingRows(sortBy) {
   const awardSort = communityEnabled && AWARD_SORT_KEYS.includes(sortBy);
   const snapshot = highlights?.getStatistics();
-  const scope = awardSort ? model : seasonScope();
+  const scope = seasonScope();
   const attackSort = ['assists','contributions','apm','cpm'].includes(sortBy);
-  const rows = players.filter(p => awardSort || (attackSort ? scope.stats[p.id]?.matches > 0 : scope.eligibleIds.has(String(p.id)))).map(p => {
+  const rows = players.filter(p => {
+    if (p.hidden === true) return false;
+    const awards = snapshot?.byPlayer.get(String(p.id));
+    if (awardSort) return scope === model || scope.stats[p.id]?.matches > 0 || awards?.[sortBy] > 0;
+    return attackSort ? scope.stats[p.id]?.matches > 0 : scope.eligibleIds.has(String(p.id));
+  }).map(p => {
     const id = String(p.id), s = scope.stats[id] || emptyStats();
     const form = scope.forms[id] || {formPoints:0,formIcons:'',formResults:[]};
     const awards = snapshot?.byPlayer.get(id);
@@ -3432,7 +3450,7 @@ function rankingRows(sortBy) {
   const ready = sortBy === 'monthAwards' || snapshot?.complete;
   // Never publish an apparently final ordering from a partially loaded archive.
   return {rows: awardSort ? (ready ? rankAwardRows(rows,sortBy) : []) : rows.sort(sorter(sortBy)),
-    awardSort, scoped:scope !== model, complete:!!snapshot?.complete, pending:awardSort && !ready, error:!!snapshot?.error};
+    awardSort, complete:!!snapshot?.complete, pending:awardSort && !ready, error:!!snapshot?.error};
 }
 
 function rankingStatus(error) {
@@ -3444,7 +3462,7 @@ function renderRankingShortcuts(id, sortBy) {
   if (!box) return;
   const periodBox = $(id==='tableShortcuts'?'tablePeriod':'leaderPeriod');
   if (periodBox) {
-    const label = periodPicker(AWARD_SORT_KEYS.includes(sortBy));
+    const label = periodPicker();
     if (periodBox.dataset.markup !== label) {
       periodBox.innerHTML = label;
       periodBox.dataset.markup = label;
@@ -3470,7 +3488,7 @@ function renderLeaderboard() {
   renderRankingShortcuts('leaderboardShortcuts', sortBy);
 
 
-  const { rows: allRows, awardSort, scoped, complete, pending, error } = rankingRows(sortBy);
+  const { rows: allRows, awardSort, complete, pending, error } = rankingRows(sortBy);
   const rows = filterRankingRows(allRows, $("leaderboardSearch")?.value || "", awardSort);
   const podium = $('leaderboardPodium');
   if (podium) {
@@ -3513,7 +3531,7 @@ function renderLeaderboard() {
                 <span class="leader-score" data-primary-metric="${metric.key}"><strong dir="ltr">${esc(metric.value)}</strong><span>${esc(t(metric.labelKey))}</span></span>
               </span>
                   <span class="leader-metrics">
-                    ${communityEnabled && !scoped ? `<span class="metric-chip ${sortBy === 'votingPoints' ? 'is-sort-key' : ''}">${esc(t('votingPoints'))} <strong>${complete ? r.votingPoints : '—'}</strong></span><span class="metric-chip ${sortBy === 'motmAwards' ? 'is-sort-key' : ''}">MOTM <strong>${complete ? r.motmAwards : '—'}</strong></span><span class="metric-chip ${sortBy === 'monthAwards' ? 'is-sort-key' : ''}">${esc(t('monthAwards'))} <strong>${r.monthAwards}</strong></span>` : ''}
+                    ${communityEnabled ? `<span class="metric-chip ${sortBy === 'votingPoints' ? 'is-sort-key' : ''}">${esc(t('votingPoints'))} <strong>${complete ? r.votingPoints : '—'}</strong></span><span class="metric-chip ${sortBy === 'motmAwards' ? 'is-sort-key' : ''}">MOTM <strong>${complete ? r.motmAwards : '—'}</strong></span><span class="metric-chip ${sortBy === 'monthAwards' ? 'is-sort-key' : ''}">${esc(t('monthAwards'))} <strong>${r.monthAwards}</strong></span>` : ''}
                     <span class="metric-chip ${sortBy === "form" ? "is-sort-key" : ""}">${esc(t("form"))} <strong>${formatFormPoints(r.formPoints)}</strong></span>
                     <span class="metric-chip">${renderFormDots(r.formResults)}</span>
                     <span class="metric-chip ${sortBy === "matches" ? "is-sort-key" : ""}">${esc(t("matches"))} <strong>${r.matches}</strong></span>
@@ -3550,7 +3568,7 @@ function renderTable() {
   renderRankingShortcuts('tableShortcuts', sortBy);
 
 
-  const { rows: allRows, awardSort, scoped, complete, pending, error } = rankingRows(sortBy);
+  const { rows: allRows, awardSort, complete, pending, error } = rankingRows(sortBy);
   const rows = filterRankingRows(allRows, $("tableSearch")?.value || "", awardSort);
   if ($("tableSearchCount")) $("tableSearchCount").textContent = pending ? "" : t('searchResultsCount', { count: rows.length, total: allRows.length });
 
@@ -3636,7 +3654,6 @@ function renderTable() {
   const activeHeader = table?.querySelector(`thead th[data-sort-key="${sortBy}"]`);
   activeHeader?.setAttribute("aria-sort", sortBy === "name" ? "ascending" : "descending");
   applyTableColumns(table, sortBy, communityEnabled, language);
-  if (scoped) table?.querySelectorAll('[data-award-stat]').forEach(cell=>{cell.hidden=true;});
   restoreTableScrollPosition(wrap, directionFor(language), scrollPosition);
 
 }
@@ -3651,7 +3668,13 @@ function renderPlayerCardsNameOnly() {
   if (!box) return;
   const query = $("playerSearch")?.value || "";
   const sort = $("playerSort")?.value || "name";
-  const directory = buildPlayerDirectory(players, model, query, sort, playerDirectoryScope);
+  const scope = seasonScope();
+  if ($('directoryPeriod')) $('directoryPeriod').innerHTML = periodPicker();
+  let directory = buildPlayerDirectory(players, scope, query, sort, playerDirectoryScope);
+  if (playerDirectoryScope === 'latest' && !directory.latestDate) {
+    playerDirectoryScope = 'all';
+    directory = buildPlayerDirectory(players, scope, query, sort, playerDirectoryScope);
+  }
   $("playerDirectoryScopes")?.querySelectorAll('[data-directory-scope]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.directoryScope === playerDirectoryScope));
     button.disabled = button.dataset.directoryScope === 'latest' && !directory.latestDate;
@@ -3681,7 +3704,7 @@ function renderPlayerCardsNameOnly() {
   const goalsFirst = sort === 'goals';
   box.innerHTML = directory.rows.map(p => {
     const avatar = buildPlayerAvatar(p.name);
-    const form = model.forms[p.id]?.formResults || [];
+    const form = scope.forms[p.id]?.formResults || [];
     return `<button type="button" class="pCard directory-player" data-player-id="${esc(p.id)}" data-avatar-tone="${avatar.tone}">
       <span class="directory-avatar" aria-hidden="true">${esc(avatar.initials)}</span>
       <span class="pName"><bdi dir="auto">${esc(p.name || '')}</bdi>
@@ -3789,11 +3812,13 @@ function renderPlayerProfile(
   }
 
   updatePageContext("playerprofile", p.name || t("profile"));
+  if ($('profilePeriod')) $('profilePeriod').innerHTML = periodPicker();
   seasonPanel(String(pid));
+  const scope = seasonScope();
 
 
   const s =
-    model.stats[
+    scope.stats[
       String(pid)
     ]
     ||
@@ -3898,7 +3923,7 @@ function renderPlayerProfile(
 
 
   const form =
-    model.forms[
+    scope.forms[
       String(pid)
     ]
     ||
@@ -3936,17 +3961,18 @@ function renderPlayerProfile(
 
 
 function renderProfileMatches(pid) {
-  if ($('profileMonthlyPerformance')) $('profileMonthlyPerformance').innerHTML = renderMonthlyPerformance(model, pid, language, formatMonthLabel);
+  const scope = seasonScope();
+  if ($('profileMonthlyPerformance')) $('profileMonthlyPerformance').innerHTML = renderMonthlyPerformance(scope, pid, language, formatMonthLabel);
   const box = $("profileMatches");
   if (!box) return;
-  const matches = (model.byPlayer.get(pid) || []).slice(-5).reverse();
+  const matches = (scope.byPlayer.get(pid) || []).slice(-5).reverse();
   if (!matches.length) {
     box.innerHTML = emptyState("◷", t("noMatches"), t("noProfileMatches"), true);
     return;
   }
 
   box.innerHTML = matches.map(participation => {
-    const match = model.matchSummaries.get(participation.matchKey);
+    const match = scope.matchSummaries.get(participation.matchKey);
     const score = match ? `${match.scoreA}–${match.scoreB}` : "—";
     const ownGoal = participation.ownGoals ? `<span class="own-goal-tag">${esc(t("ownGoal"))}${participation.ownGoals > 1 ? ` ×${participation.ownGoals}` : ""}</span>` : "";
     return `<button type="button" class="profile-match-row" data-open-match="${esc(participation.matchKey)}">
@@ -3980,9 +4006,10 @@ function renderPinnedPlayer() {
     return;
   }
   const id = String(player.id);
-  const stats = model.stats[id] || emptyStats();
+  const scope = seasonScope();
+  const stats = scope.stats[id] || emptyStats();
   const avatar = buildPlayerAvatar(player.name);
-  const form = model.forms[id]?.formResults || [];
+  const form = scope.forms[id]?.formResults || [];
   const pinned = String(pinnedPlayerId || "") === id;
   box.classList.remove("hidden");
   box.className = "pinned-player home-personal";
@@ -4007,7 +4034,7 @@ function renderPinnedPlayer() {
 function renderHomeTraining() {
   const box = $("homeTraining");
   if (!box) return;
-  const today = localISODate();
+  const today = riyadhISODate();
   const next = homeSessions
     .filter(session => String(session.date || "") >= today && ["open", "pending"].includes(votingState(session).state))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
@@ -4028,8 +4055,9 @@ function appearanceWindowLabel(count) {
 function renderProfileInsights(pid) {
   const box = $("profileInsights");
   if (!box) return;
-  const progress = computePlayerProgress(model, pid);
-  const records = computePlayerRecords(model, pid);
+  const scope = seasonScope();
+  const progress = computePlayerProgress(scope, pid);
+  const records = computePlayerRecords(scope, pid);
   if (!progress.current.matches) { box.replaceChildren(); return; }
   const maxGoals = Math.max(1, ...progress.recentMatches.map(match => match.goals));
   const chart = progress.recentMatches.map(match => {
@@ -4046,7 +4074,7 @@ function renderProfileInsights(pid) {
   const best = records.bestScoringMatch;
   const recordTile = (value, label, detail, key = null, filter = null) => `<${key || filter ? 'button type="button"' : 'div'} class="personal-record" ${key ? `data-open-match="${esc(key)}"` : filter ? `data-player-performance="${filter}"` : ''}><span>${esc(t(label))}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small>${key || filter ? `<span class="sr-only">${esc(t(key ? 'details' : 'showTheseMatches'))}</span>` : ''}</${key || filter ? 'button' : 'div'}>`;
   box.innerHTML = `
-    ${renderParticipationWindow(model,pid,language,formatMatchDate)}
+    ${renderParticipationWindow(scope,pid,language,formatMatchDate)}
     <article class="card goals-card"><div class="card-heading"><h2>${esc(t("goalTimeline"))}</h2><span class="status-pill">${esc(appearanceWindowLabel(progress.recentMatches.length))}</span></div>
       <div class="goals-chart" dir="ltr">${chart}</div><div class="chart-axis" dir="ltr"><span>${esc(t("oldest"))}</span><span>${esc(t("newest"))}</span></div>
       <div class="chart-legend">${["win", "draw", "loss"].map(result => `<span class="${result}"><i aria-hidden="true"></i>${esc(t(result))}</span>`).join("")}</div>
@@ -4111,7 +4139,7 @@ function returnFromMatchHistory() {
 ========================================================= */
 
 function renderTeammates(pid) {
-  const rows = computePartnerships(model, pid);
+  const rows = computePartnerships(seasonScope(), pid);
   const sorted = rows.slice().sort((a, b) =>
     (partnershipSort === 'wins' ? b.wins - a.wins : 0)
     || b.matches - a.matches
@@ -4239,7 +4267,7 @@ function getSortedMatches() {
 
 function getFilteredMatches(sortedMatches = getSortedMatches()) {
   if (historyMatchKey) return sortedMatches.filter(match => String(match.matchKey) === historyMatchKey);
-  return filterPlayerMatchPerformance(filterMatches(sortedMatches, playerName, $("historySearch")?.value || "", $("historyPeriod")?.value || "all", historyPlayerId, historyExactDate), historyPlayerId, historyPerformanceFilter);
+  return filterPlayerMatchPerformance(filterMatches(sortedMatches, playerName, $("historySearch")?.value || "", historyPeriodFilter(), historyPlayerId, historyExactDate), historyPlayerId, historyPerformanceFilter);
 }
 
 function formatMatchWeekday(date) {
@@ -4247,10 +4275,17 @@ function formatMatchWeekday(date) {
   return new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { weekday: 'long' }).format(new Date(`${date}T12:00:00`));
 }
 
+function historyPeriodFilter() {
+  const selected = $('historyPeriod')?.value || 'season';
+  if (selected !== 'season') return selected;
+  const period = statisticsPeriod();
+  return period ? `${period.length === 4 ? 'year' : 'month'}:${period}` : 'all';
+}
+
 function renderHistoryDateRail(allMatches) {
   const box = $('historyDateRail');
   if (!box) return;
-  const matches = filterPlayerMatchPerformance(filterMatches(allMatches, playerName, $('historySearch')?.value || '', $('historyPeriod')?.value || 'all', historyPlayerId), historyPlayerId, historyPerformanceFilter);
+  const matches = filterPlayerMatchPerformance(filterMatches(allMatches, playerName, $('historySearch')?.value || '', historyPeriodFilter(), historyPlayerId), historyPlayerId, historyPerformanceFilter);
   const dates = buildMatchDates(matches);
   if (!dates.includes(historyExactDate)) historyExactDate = '';
   box.classList.toggle('hidden', !dates.length);
@@ -4267,7 +4302,7 @@ function resetHistoryControls() {
   historyExactDate = '';
   historyPerformanceFilter = 'all';
   if ($('historySearch')) $('historySearch').value = '';
-  if ($('historyPeriod')) $('historyPeriod').value = 'all';
+  if ($('historyPeriod')) $('historyPeriod').value = 'season';
   historyVisibleCount = HISTORY_PAGE_SIZE;
 }
 
@@ -4284,7 +4319,7 @@ function renderHistorySelection(matches) {
     }
     filters.querySelectorAll('[data-player-match-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.playerMatchFilter === historyPerformanceFilter)));
   }
-  const active = !!(historyExactDate || historyPlayerId || $('historySearch')?.value.trim() || $('historyPeriod')?.value !== 'all');
+  const active = !!(historyExactDate || historyPlayerId || $('historySearch')?.value.trim() || $('historyPeriod')?.value !== 'season');
   $('historySearch')?.closest('.field')?.classList.toggle('hidden', !!historyPlayerId);
   document.querySelector('#screen-history .screen-intro .eyebrow')?.classList.toggle('hidden', !!historyPlayerId);
   $('btnClearHistory')?.classList.toggle('hidden', !active);
@@ -4306,10 +4341,11 @@ function renderHistoryOptions(sortedMatches = getSortedMatches()) {
   const select = $("historyPeriod");
   if (!select) return;
   const periods = buildHistoryPeriods(sortedMatches);
-  const signature = `${language}:${periods.months.join("|")}:${periods.years.join("|")}`;
+  const scope = statisticsPeriod();
+  const signature = `${language}:${scope}:${periods.months.join("|")}:${periods.years.join("|")}`;
   if (signature === historyOptionsSignature) return;
-  const current = select.value || "all";
-  select.innerHTML = `<option value="all">${esc(t("allDates"))}</option>`
+  const current = select.value || "season";
+  select.innerHTML = `<option value="season">${esc(scope || t("allTime"))}</option><option value="all">${esc(t("allDates"))}</option>`
     + periods.months.map(month => `<option value="month:${month}">${esc(t("month"))}: ${esc(formatMonthLabel(month))}</option>`).join("")
     + periods.years.map(year => `<option value="year:${year}">${esc(t("year"))}: ${esc(year)}</option>`).join("");
   if ([...select.options].some(option => option.value === current)) select.value = current;
@@ -5048,7 +5084,7 @@ function renderCompare() {
   const bStats = computeComparisonWindow(scope, bId, comparisonScope);
   const aForm = scope.forms[aId] || { formResults: [], formPoints: 0 };
   const bForm = scope.forms[bId] || { formResults: [], formPoints: 0 };
-  const h2h = computeHeadToHead(aId, bId);
+  const h2h = computeHeadToHead(aId, bId, scope);
   const identity = (player, side) => `<button type="button" class="compareName compare-player-${side} inline-player-link" data-open-player="${esc(player.id)}"><span class="compare-avatar" aria-hidden="true">${esc(buildPlayerAvatar(player.name).initials)}</span><bdi dir="auto">${esc(player.name)}</bdi><span class="sr-only"> ${esc(t("openProfileAction"))}</span></button>`;
   const metric = (key, label = key, format = String) => compareStatLine(t(label), format(aStats[key]), format(bStats[key]), aStats[key], bStats[key]);
   box.innerHTML = `
@@ -5059,7 +5095,6 @@ function renderCompare() {
     </div>
     <div class="card compare-individual">
       <h2 class="card-title">${esc(t("individualStats"))}</h2>
-      ${periodPicker()}
       <div class="segment-control compare-scope" role="group" aria-label="${esc(t('comparisonPeriod'))}">
         <button type="button" data-compare-scope="all" aria-pressed="${comparisonScope === 'all'}">${esc(chosenPeriod === '' ? t('allTime') : t('periodStats'))}</button>
         <button type="button" data-compare-scope="recent" aria-pressed="${comparisonScope === 'recent'}">${esc(t('recentFive'))}</button>
@@ -5082,11 +5117,10 @@ function renderCompare() {
     ${communityEnabled ? renderAwardComparison(highlights?.getStatistics(), aId, bId, language) : ''}
     <div class="card compare-head-to-head">
       <h2 class="card-title">${esc(t("headToHead"))}</h2>
-      ${renderDuelRecord(model,aPlayer,bPlayer,h2h,language)}
+      ${renderDuelRecord(scope,aPlayer,bPlayer,h2h,language,scope === model ? t('allTime') : t('periodStats'))}
     </div>
     <div class="card compare-together">
       <h2 class="card-title">${esc(t("teammatesRecord"))}</h2>
-      <span class="compare-scope-caption">${esc(t('allTime'))}</span>
       <div class="compareRows">
         ${compareCenterValueRow(t("matches"), h2h.togetherMatches)}
         ${compareCenterValueRow(t("wins"), h2h.togetherWins)}
@@ -5096,7 +5130,6 @@ function renderCompare() {
     </div>
     <article id="comparisonMeetings" class="card comparison-meetings" aria-labelledby="comparisonMeetingsTitle">
       <div class="card-heading"><h2 id="comparisonMeetingsTitle" tabindex="-1">${esc(t('sharedMatches'))}</h2><span id="comparisonMeetingsCount" class="status-pill" role="status"></span></div>
-      <p class="compare-scope-caption">${esc(t('allTime'))}</p>
       <div id="comparisonMeetingsModes" class="segment-control" role="group" aria-label="${esc(t('meetingType'))}">
         <button type="button" data-meetings-mode="against" aria-pressed="true" aria-controls="comparisonMeetingsList">${esc(t('asOpponents'))}</button>
         <button type="button" data-meetings-mode="together" aria-pressed="false" aria-controls="comparisonMeetingsList">${esc(t('sameTeam'))}</button>
@@ -5111,7 +5144,7 @@ function renderCompare() {
 function renderComparisonMeetings() {
   const list = $('comparisonMeetingsList');
   if (!list) return;
-  const rows = computeSharedMatches(model, currentProfileId, comparisonPlayerId, comparisonMeetingsMode);
+  const rows = computeSharedMatches(seasonScope(), currentProfileId, comparisonPlayerId, comparisonMeetingsMode);
   const page = paginateItems(rows, comparisonMeetingsLimit);
   $('comparisonMeetingsModes')?.querySelectorAll('[data-meetings-mode]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.meetingsMode === comparisonMeetingsMode)));
@@ -5138,8 +5171,8 @@ function renderComparisonMeetings() {
    HEAD TO HEAD
 ========================================================= */
 
-function computeHeadToHead(aId, bId) {
-  return computeFootballHeadToHead(model, aId, bId);
+function computeHeadToHead(aId, bId, scope = seasonScope()) {
+  return computeFootballHeadToHead(scope, aId, bId);
 }
 
 

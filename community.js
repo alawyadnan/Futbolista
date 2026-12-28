@@ -1,9 +1,9 @@
 import { collection, doc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, runTransaction, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, reload } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { ballotChoices, moveVoteChoiceUp, planEntryVoting, selectVotingSession, sessionDocumentId, tallyBallots, timestampMillis, validateBallot, validateProfile, votingState } from './community-engine.js?v=500434';
-import { renderWithFormDraft } from './ux-utils.js?v=500434';
-import { accountJourney, authFeedbackKey, setAccountButtonLabel } from './account-ux.js?v=500434';
-import { awardPodium, motmWinners } from './highlights-engine.js?v=500434';
+import { ballotChoices, moveVoteChoiceUp, planEntryVoting, selectVotingSession, sessionDocumentId, tallyBallots, timestampMillis, validateBallot, validateProfile, votingState } from './community-engine.js?v=500435';
+import { renderWithFormDraft } from './ux-utils.js?v=500435';
+import { accountJourney, authFeedbackKey, setAccountButtonLabel } from './account-ux.js?v=500435';
+import { awardPodium, motmWinners } from './highlights-engine.js?v=500435';
 
 export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t, esc, notify, openProfile, onProfilesChanged, showAccount, onLinkChanged = () => {}, onResultsChanged = () => {} }) {
   const $ = id => document.getElementById(id);
@@ -244,7 +244,7 @@ export function createCommunity({ db, auth, getModel, getPlayers, isDataReady, t
   }
 
   function publishResults() {
-    if (!disposed) onResultsChanged({ sessions, results: new Map(results), ready: sessionsReady, error: sessionsError || resultErrors.size > 0 });
+    if (!disposed) onResultsChanged({ sessions, results: new Map(results), ready: sessionsReady, error: sessionsError || resultErrors.size > 0, sessionsError, resultErrors: new Set(resultErrors) });
   }
   async function loadResult(session) {
     if (votingState(session).state !== 'closed') return null;

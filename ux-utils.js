@@ -84,6 +84,23 @@ export function buildPlayerDirectory(players = [], model = {}, query = "", sortB
   return { rows: filterAndSortPlayers(pool, model.stats, query, sortBy), total: pool.length, latestDate };
 }
 
+const riyadhCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Riyadh', calendar: 'gregory', numberingSystem: 'latn',
+  year: 'numeric', month: '2-digit', day: '2-digit'
+});
+
+export function riyadhISODate(date = new Date()) {
+  const parts = riyadhCalendar.formatToParts(date);
+  return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
+}
+
+export function selectSeasonAwardMonth(currentMonth, availableMonths, period) {
+  if (period.length === 7) return period;
+  if (!period) return selectDisplayMonth(currentMonth, availableMonths);
+  if (currentMonth.startsWith(period)) return currentMonth;
+  return availableMonths.filter(month => month.startsWith(period)).sort().at(-1) || `${period}-01`;
+}
+
 export function selectDisplayMonth(currentMonth, availableMonths = []) {
   const valid = [...new Set(availableMonths.filter(month => /^\d{4}-\d{2}$/.test(String(month))))]
     .sort((a, b) => b.localeCompare(a));

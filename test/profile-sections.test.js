@@ -60,7 +60,7 @@ test('actual partner renderer sorts by participation or raw shared wins without 
   const render=source.slice(source.indexOf('function renderTeammates('),source.indexOf('function renderMatchHistory('));
   for(const sort of ['matches','wins']){
     const nodes={profileMates:{classList:{toggle(){}},innerHTML:''},profileNever:{classList:{toggle(){}},innerHTML:''},partnershipSort:{value:''}};
-    runInNewContext(render+'\nrenderTeammates("a");',{$:id=>nodes[id],model,players,computePartnerships,partnershipSort:sort,showAllTeammates:false,language:'en',countText,buildPlayerAvatar,esc,t:(k,v)=>translate('en',k,v),fmtPct:v=>Math.round(v*100)+'%',playerName:id=>model.playerById.get(id)?.name});
+    runInNewContext(render+'\nrenderTeammates("a");',{$:id=>nodes[id],model,seasonScope:()=>model,players,computePartnerships,partnershipSort:sort,showAllTeammates:false,language:'en',countText,buildPlayerAvatar,esc,t:(k,v)=>translate('en',k,v),fmtPct:v=>Math.round(v*100)+'%',playerName:id=>model.playerById.get(id)?.name});
     const html=nodes.profileMates.innerHTML;
     assert.ok(html.indexOf('data-open-player="'+(sort==='matches'?'b':'c')+'"')<html.indexOf('data-open-player="'+(sort==='matches'?'c':'b')+'"'));
     assert.match(html,/Bader &lt;script&gt;/);assert.match(html,/3 matches/);assert.match(html,/33% wins/);

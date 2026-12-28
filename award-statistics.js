@@ -1,10 +1,10 @@
-import { calculateMonthScores } from './data-engine.js?v=500434';
+import { calculateMonthScores } from './data-engine.js?v=500435';
 
 export const AWARD_SORT_KEYS = Object.freeze(['votingPoints', 'motmAwards', 'monthAwards']);
 
 // Read-only derived statistics. The existing monthly formula, eligibility and
 // tie-break order remain authoritative; the current month is not an earned award.
-export function buildAwardStatistics(model, awards, currentMonth, nameForPlayer = id => model.playerById.get(id)?.name || '') {
+export function buildAwardStatistics(model, awards, currentMonth, nameForPlayer = id => model.playerById.get(id)?.name || '', period = '') {
   const byPlayer = new Map();
   for (const player of model?.playerById?.values() || []) {
     const id = String(player.id);
@@ -29,7 +29,7 @@ export function buildAwardStatistics(model, awards, currentMonth, nameForPlayer 
   }
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(currentMonth)) {
     for (const month of [...(model.participationsByMonth?.keys() || [])].sort()) {
-      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month >= currentMonth) continue;
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month >= currentMonth || !month.startsWith(period)) continue;
       const winner = calculateMonthScores(model, month, nameForPlayer)[0];
       const row = byPlayer.get(winner?.playerId);
       if (row) { row.monthAwards++; row.months.push({ month, score: winner.score }); }

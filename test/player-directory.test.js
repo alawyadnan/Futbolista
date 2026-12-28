@@ -55,7 +55,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 function render({lang='en',scope='all',query='',sort='name',data=model,list=players}={}) {
   const buttons=['all','latest'].map(value=>({dataset:{directoryScope:value},setAttribute(k,v){this[k]=v;}}));
   const nodes={playerCards:{innerHTML:'',classList:{remove(){}}},playerSearch:{value:query},playerSort:{value:sort},playerDirectoryScopes:{querySelectorAll:()=>buttons},playerSearchCount:{},btnClearPlayerSearch:{},playerDirectoryDate:{}};
-  runInNewContext(renderer+'\nrenderPlayerCardsNameOnly();',{$:id=>nodes[id],players:list,model:data,playerDirectoryScope:scope,buildPlayerDirectory,buildPlayerAvatar,language:lang,countText,esc,t:(key,v)=>translate(lang,key,v),formatMatchDate:date=>date,renderFormDots:forms=>forms.join(','),emptyState:(icon,title,lead)=>title+lead});
+  runInNewContext(renderer+'\nrenderPlayerCardsNameOnly();',{$:id=>nodes[id],players:list,model:data,seasonScope:()=>data,periodPicker:()=>'',playerDirectoryScope:scope,buildPlayerDirectory,buildPlayerAvatar,language:lang,countText,esc,t:(key,v)=>translate(lang,key,v),formatMatchDate:date=>date,renderFormDots:forms=>forms.join(','),emptyState:(icon,title,lead)=>title+lead});
   return {nodes,buttons,html:nodes.playerCards.innerHTML};
 }
 test('actual renderer escapes names and displays the selected metric without ranking numbers',()=>{

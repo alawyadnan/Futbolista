@@ -1,6 +1,6 @@
-import { translate, countText } from './i18n.js?v=500434';
-import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500434';
-import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500434';
+import { translate, countText } from './i18n.js?v=500435';
+import { buildPlayerAvatar, matchRouteFor } from './ux-utils.js?v=500435';
+import { computeMonthlyPerformance, computeParticipationWindow, computeDuelScoring } from './insights-engine.js?v=500435';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const percentage = (value, total) => total > 0 ? Math.min(100, Math.max(0, value / total * 100)) : 0;
@@ -119,14 +119,14 @@ export function renderParticipationWindow(model, playerId, language, dateLabel) 
     <div class="participation-legend">${['win','draw','loss','didNotPlay'].map(key => `<span class="${key}"><i aria-hidden="true"></i>${esc(t(key))}</span>`).join('')}</div></article>`;
 }
 
-export function renderDuelRecord(model, a, b, record, language) {
+export function renderDuelRecord(model, a, b, record, language, periodLabel = translate(language, 'allTime')) {
   const t = key => translate(language, key), goals = computeDuelScoring(model,a.id,b.id);
   if (!record.againstMatches) return `<p class="duel-empty">${esc(t('noAgainstMatches'))}</p>`;
   const left = record.aWinsAgainst, right = record.bWinsAgainst, draws = record.drawsAgainst;
   return `<div class="duel-scoreboard"><div class="duel-side"><strong>${left}</strong><bdi>${esc(a.name)}</bdi><small>${esc(t('wins'))}</small></div><div class="duel-draws"><strong>${draws}</strong><span>${esc(t('draws'))}</span></div><div class="duel-side"><strong>${right}</strong><bdi>${esc(b.name)}</bdi><small>${esc(t('wins'))}</small></div></div>
     <div class="duel-track" aria-hidden="true"><i style="flex-grow:${left}"></i><i style="flex-grow:${draws}"></i><i style="flex-grow:${right}"></i></div>
     <div class="duel-goals"><b>${goals.aGoals}</b><span>${esc(t('duelPersonalGoals'))}</span><b>${goals.bGoals}</b></div>
-    <p class="duel-total">${esc(countText(language,record.againstMatches,'match'))} · ${esc(t('allTime'))}</p>`;
+    <p class="duel-total">${esc(countText(language,record.againstMatches,'match'))} · ${esc(periodLabel)}</p>`;
 }
 
 export function matchSharePayload(match, language, dateLabel) {

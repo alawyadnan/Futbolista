@@ -99,12 +99,12 @@ test('malformed duplicate tally rows and unknown players cannot create profile s
   assert.equal(stats.get('a').votingPoints,10);assert.equal(stats.has('missing'),false);
 });
 
-function appRanking(complete=true,error=false) {
+function appRanking(complete=true,error=false,hidden=false) {
   const m=model();m.eligibleIds=new Set(['a']);
   const byPlayer=buildAwardStatistics(m,summarize(archive()),'2026-09');
   const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
   return runInNewContext(source.slice(source.indexOf('function rankingRows('),source.indexOf('function rankingStatus('))+'\nrankingRows;',{
-    communityEnabled:true,AWARD_SORT_KEYS,rankAwardRows,players,model:m,seasonScope:()=>m,highlights:{getStatistics:()=>({byPlayer,complete,error})},
+    communityEnabled:true,AWARD_SORT_KEYS,rankAwardRows,players:players.map(p=>({...p,hidden:hidden && p.id==='a'})),model:m,seasonScope:()=>m,highlights:{getStatistics:()=>({byPlayer,complete,error})},
     sorter:()=>((a,b)=>b.wins-a.wins),emptyStats:()=>({})
   });
 }
@@ -130,5 +130,16 @@ test('actual leaderboard and table show a dash, not a gold first place, for unea
     runInNewContext(source.slice(source.indexOf('function renderLeaderboard('),source.indexOf('function renderPlayerCardsNameOnly('))+'\nrenderLeaderboard();renderTable();',context);
     assert.match(node('tableBody').innerHTML,awardSort?/<td>—<\/td>/:/<td>1<\/td>/);
     assert.match(node('leaderboardList').innerHTML,awardSort?/class="rank-badge ">—/:/class="rank-badge top">1/);
+  }
+});
+
+test('hiding an award leader removes the display row without reassigning their earned points',()=>{
+  const rankings=appRanking(true,false,true);
+  assert.equal(rankings('wins').rows.length,0);
+  for(const key of AWARD_SORT_KEYS) {
+    const rows=rankings(key).rows;
+    assert.equal(rows.length,3);
+    assert.equal(rows.some(row=>row.id==='a'),false);
+    assert.equal(rows.reduce((sum,row)=>sum+row[key],0),key==='votingPoints'?8:0);
   }
 });

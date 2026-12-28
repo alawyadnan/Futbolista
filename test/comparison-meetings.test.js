@@ -67,7 +67,7 @@ const render=source.slice(source.indexOf('function renderComparisonMeetings('),s
 function runRenderer(lang='en',mode='against',limit=5,b='b'){
   const buttons=['against','together'].map(value=>({dataset:{meetingsMode:value},setAttribute(k,v){this[k]=v;}}));
   const nodes={comparisonMeetingsList:{innerHTML:''},comparisonMeetingsModes:{querySelectorAll:()=>buttons},comparisonMeetingsCount:{},btnMoreComparisonMeetings:{}};
-  runInNewContext(render+'\nrenderComparisonMeetings();',{$:id=>nodes[id],model,currentProfileId:'a',comparisonPlayerId:b,comparisonMeetingsMode:mode,comparisonMeetingsLimit:limit,
+  runInNewContext(render+'\nrenderComparisonMeetings();',{$:id=>nodes[id],model,seasonScope:()=>model,currentProfileId:'a',comparisonPlayerId:b,comparisonMeetingsMode:mode,comparisonMeetingsLimit:limit,
     computeSharedMatches,paginateItems,language:lang,countText,esc,t:key=>translate(lang,key),playerName:id=>players.find(p=>p.id===id)?.name,formatMatchDate:v=>v,emptyState:(i,title)=>title});
   return {nodes,buttons,html:nodes.comparisonMeetingsList.innerHTML};
 }
